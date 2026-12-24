@@ -174,6 +174,17 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type PlaceResult = Record<string, any>;
 
+/** The API call itself failed, so we learned nothing about the venue. */
+class PlacesApiError extends Error {
+  constructor(
+    message: string,
+    /** True when every later call would fail too (bad key, quota, bad request) */
+    readonly fatal: boolean,
+  ) {
+    super(message);
+  }
+}
+
 async function searchPlace(
   apiKey: string,
   query: string,
@@ -207,8 +218,10 @@ async function searchPlace(
 
     if (!res.ok) {
       const error = await res.text();
-      console.log(`    API error ${res.status}: ${error.slice(0, 200)}`);
-      return null;
+      throw new PlacesApiError(
+        `API error ${res.status}: ${error.slice(0, 200)}`,
+        res.status < 500,
+      );
     }
 
     const data = await res.json();
@@ -216,8 +229,7 @@ async function searchPlace(
   } catch (err) {
     clearTimeout(timeoutId);
     if (err instanceof Error && err.name === "AbortError") {
-      console.log(`    Timeout after ${API_TIMEOUT}ms`);
-      return null;
+      throw new PlacesApiError(`Timeout after ${API_TIMEOUT}ms`, false);
     }
     throw err;
   }
@@ -520,14 +532,6 @@ function deduplicateByPlaceId(venues: EnrichedVenue[]): {
 export async function refineWithGoogle(
   options: { force?: boolean; targetId?: string; backfill?: boolean; limit?: number } = {},
 ): Promise<EnrichedVenue[]> {
-  const apiKey = process.env.GOOGLE_PLACES_API_KEY;
-  if (!apiKey) {
-    throw new Error(
-      "GOOGLE_PLACES_API_KEY environment variable is required.\n" +
-        "Set it with: export GOOGLE_PLACES_API_KEY=your_key_here",
-    );
-  }
-
   console.log("=== Refine (Google Places) ===\n");
 
   // Load merge output and compute its hash
@@ -621,15 +625,24 @@ export async function refineWithGoogle(
   }
 
   const totalNeeding = needsEnrich.length;
-  if (options.limit && options.limit < needsEnrich.length) {
+  // 0 is a valid limit: carry over existing Google data without any API calls
+  if (options.limit !== undefined && options.limit < needsEnrich.length) {
     needsEnrich = needsEnrich.slice(0, options.limit);
+  }
+
+  const apiKey = process.env.GOOGLE_PLACES_API_KEY ?? "";
+  if (needsEnrich.length > 0 && !apiKey) {
+    throw new Error(
+      "GOOGLE_PLACES_API_KEY environment variable is required.\n" +
+        "Set it with: export GOOGLE_PLACES_API_KEY=your_key_here",
+    );
   }
 
   console.log(
     `  Already enriched: ${venues.length - totalNeeding}`,
   );
   console.log(
-    `  ${options.force ? "Will re-fetch" : options.backfill ? "Missing hours/website/phone" : "Needs enrichment"}: ${totalNeeding}${options.limit ? ` (limited to ${needsEnrich.length})` : ""}\n`,
+    `  ${options.force ? "Will re-fetch" : options.backfill ? "Missing hours/website/phone" : "Needs enrichment"}: ${totalNeeding}${options.limit !== undefined ? ` (limited to ${needsEnrich.length})` : ""}\n`,
   );
 
   // Cost estimate: Text Search = $32/1000 requests, some venues retry = ~1.3x
@@ -639,9 +652,10 @@ export async function refineWithGoogle(
 
   let enriched = 0;
   let notFound = 0;
+  let failed = 0;
 
   if (needsEnrich.length === 0) {
-    console.log("  All venues already have Google data.\n");
+    console.log("  No Google lookups to make.\n");
   }
 
   for (let i = 0; i < needsEnrich.length; i++) {
@@ -669,9 +683,13 @@ export async function refineWithGoogle(
         process.stdout.write(` not found\n`);
       }
     } catch (err) {
-      notFound++;
-      lookupCache[venue.id] = { googlePlaceId: null, queriedAt: new Date().toISOString() };
+      // Not cached: a failed call must be retried, not remembered as "not found"
+      failed++;
       process.stdout.write(` ERROR: ${err}\n`);
+      if (err instanceof PlacesApiError && err.fatal) {
+        console.log("  Stopping lookups, every further call would fail too.");
+        break;
+      }
     }
 
     await sleep(DELAY_MS);
@@ -713,17 +731,14 @@ export async function refineWithGoogle(
   }
 
   // Cleanup pass — remove venues we can't verify or that aren't in Sweden
-  const beforeCleanup = deduped.length;
   const removed: { name: string; reason: string }[] = [];
 
-  // When using --limit, keep unenriched venues for future runs
-  const hasLimit = !!options.limit;
-
   const cleaned = deduped.filter((v) => {
-    // Remove venues without Google data (can't verify existence)
-    // But keep them if we're running with --limit (they'll be enriched in future batches)
+    // Remove venues without Google data (can't verify existence), but keep those
+    // never looked up (--limit reached, or the call failed) for the next run.
+    // The cache check matters: closed venues are in it and must stay removed.
     if (!v.googlePlaceId) {
-      if (hasLimit) return true; // keep for next batch
+      if (!lookupCache[v.id]) return true;
       removed.push({ name: v.name, reason: "no Google data" });
       return false;
     }
@@ -770,6 +785,7 @@ export async function refineWithGoogle(
   console.log(`\n  === Refine Results ===`);
   console.log(`  Enriched: ${enriched}`);
   console.log(`  Not found: ${notFound}`);
+  console.log(`  Failed: ${failed}`);
   console.log(`  Dedup merges: ${mergedCount}`);
   console.log(`  Removed (cleanup): ${removed.length}`);
   console.log(`  Final venues: ${cleaned.length}`);
@@ -796,6 +812,11 @@ export async function refineWithGoogle(
   console.log(`\n  Top Google types:`);
   for (const [type, n] of [...byType.entries()].sort((a, b) => b[1] - a[1]).slice(0, 15)) {
     console.log(`    ${type}: ${n}`);
+  }
+
+  // Everything is saved by now, so the next run picks up where this one stopped
+  if (failed > 0) {
+    throw new Error(`${failed} Google lookup(s) failed, see the log above`);
   }
 
   return cleaned;

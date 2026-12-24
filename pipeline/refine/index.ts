@@ -17,6 +17,10 @@ async function main() {
   const limitIndex = args.indexOf("--limit");
   const limit = limitIndex !== -1 ? parseInt(args[limitIndex + 1], 10) : undefined;
 
+  if (limit !== undefined && !(limit >= 0)) {
+    throw new Error("--limit needs a number, 0 or higher");
+  }
+
   if (recategorize) {
     // Re-run categorization only — no Google API calls
     const refined = loadData<RefinedData>("venues-refined.json");

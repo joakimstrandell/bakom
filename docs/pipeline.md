@@ -97,6 +97,8 @@ pnpm pipeline:score
 pnpm pipeline:optimize
 ```
 
+To run this on GitHub instead of locally, see [scheduled-updates.md](scheduled-updates.md).
+
 ## Data Model
 
 ### Article (collect output)
@@ -418,7 +420,7 @@ Two-step refinement:
 
 **Cost note**: The script prints `~$0.032/call` based on Text Search Essentials pricing. The current field mask includes atmosphere fields (`rating`, `userRatingCount`, `regularOpeningHours`, `websiteUri`, `nationalPhoneNumber`) which are billed under the Enterprise + Atmosphere SKU at **$35/1000 requests** (actual cost ~10% above script estimate).
 
-**Incremental processing**: Hash-based staleness detection. If `venues-merged.json` hasn't changed since last run, skips already-enriched venues. A persistent lookup cache (`google-lookups.json`) tracks all Google API queries — including "not found" results — so venues are never queried twice. Progress saved every 100 venues for crash recovery. `--force` re-fetches all (ignores cache). `--id {venue-id}` targets a single venue. `--backfill` re-fetches only venues that have a Google Place ID but are missing hours, website, or phone.
+**Incremental processing**: Hash-based staleness detection. If `venues-merged.json` hasn't changed since last run, skips already-enriched venues. A persistent lookup cache (`google-lookups.json`) tracks all Google API queries — including "not found" results — so venues are never queried twice. Progress saved every 100 venues for crash recovery. `--force` re-fetches all (ignores cache). `--id {venue-id}` targets a single venue. `--backfill` re-fetches only venues that have a Google Place ID but are missing hours, website, or phone. `--limit N` caps the number of venues looked up; `--limit 0` makes no calls and needs no key. Failed calls are not cached: progress is saved, the command exits with an error, and the venues are retried next run.
 
 **Post-enrichment passes**:
 1. **Deduplication**: Merges venues that resolve to the same Google Place ID (sources, ratings, and metadata merged into the venue with the most sources)
