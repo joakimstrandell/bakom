@@ -44,7 +44,7 @@ export type GoogleEnrichment = {
   googleMapsUri?: string;
   googlePrimaryType?: string;
   businessStatus?: string;
-  /** When Google last returned this venue. Limits how long its coordinates may be stored. */
+  /** When Google last returned this venue. */
   googleCheckedAt?: string;
   hours?: PipelineHoursEntry[];
   website?: string;
@@ -518,15 +518,6 @@ function deduplicateByPlaceId(venues: EnrichedVenue[]): {
   return { deduped, mergedCount, knownMerges };
 }
 
-/**
- * Venues restored by pipeline:pull lack Google's type and exact location,
- * because Google's terms don't allow storing them. They passed the checks
- * that need those fields in an earlier run.
- */
-function isRestored(v: EnrichedVenue): boolean {
-  return Boolean(v.googlePlaceId) && v.googlePrimaryType === undefined;
-}
-
 // ─── Main refine function ───────────────────────────────────────
 
 export async function refineWithGoogle(
@@ -582,10 +573,8 @@ export async function refineWithGoogle(
             hours: prev.hours,
             website: prev.website,
             phone: prev.phone,
-            lat: prev.lat ?? v.lat,
-            lng: prev.lng ?? v.lng,
-            metroRegion: prev.metroRegion,
-            category: prev.category,
+            lat: prev.lat,
+            lng: prev.lng,
           });
           if (!v.city && prev.city) v.city = prev.city;
           // Carry over quote excerpts from previous refined data
@@ -743,7 +732,7 @@ export async function refineWithGoogle(
       return false;
     }
     // Remove non-Swedish venues (coords outside Sweden bounding box)
-    if (!isRestored(v) && v.lat && v.lng && !isInSweden(v.lat, v.lng, v.city || "")) {
+    if (v.lat && v.lng && !isInSweden(v.lat, v.lng, v.city || "")) {
       removed.push({ name: v.name, reason: `not in Sweden (${v.city || "unknown"})` });
       return false;
     }
@@ -764,8 +753,6 @@ export async function refineWithGoogle(
 
   // Assign metro regions and categories
   for (const v of cleaned) {
-    // Keep what an earlier run worked out for restored venues.
-    if (isRestored(v) && v.metroRegion && v.category) continue;
     v.metroRegion = assignMetroRegion(v.lat, v.lng);
     v.category = categorizeVenue(v);
   }

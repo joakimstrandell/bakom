@@ -42,15 +42,21 @@ create table public.venues (
   category           text not null check (category in ('restaurant', 'bar', 'fika', 'hotel', 'exclude')),
   metro_region       text not null check (metro_region in ('stockholm', 'gothenburg', 'malmo', 'sweden')),
   price_range        text,
-  cuisines           text[] not null default '{}',
-
-  -- Coordinates from the review guides. May be kept.
+  cuisine            text,
   lat                double precision,
   lng                double precision,
-  -- Coordinates from Google. May be kept for 30 days after google_checked_at.
-  google_lat         double precision,
-  google_lng         double precision,
-  google_checked_at  timestamptz,
+  phone              text,
+  website            text,
+  -- [{ days: [0-6, 0 = Sunday], open: "HH:MM", close: "HH:MM" }]
+  hours              jsonb,
+
+  google_rating        double precision,
+  google_rating_count  integer,
+  google_maps_uri      text,
+  google_primary_type  text,
+  business_status      text,
+  -- When Google last returned the venue. Null for venues fetched before this was tracked.
+  google_checked_at    timestamptz,
 
   score              integer not null check (score between 0 and 100),
   score_raw          double precision not null,
@@ -65,10 +71,7 @@ create table public.venues (
 
   -- Deferred so that two venues can swap slugs within one publish.
   constraint venues_slug_key unique (slug) deferrable initially deferred,
-  constraint venues_google_place_id_key unique (google_place_id) deferrable initially deferred,
-  constraint venues_google_coordinates_dated check (
-    (google_lat is null and google_lng is null) or google_checked_at is not null
-  )
+  constraint venues_google_place_id_key unique (google_place_id) deferrable initially deferred
 );
 create index venues_listed_idx on public.venues (category, rank_national)
   where removed_at is null and score > 0;

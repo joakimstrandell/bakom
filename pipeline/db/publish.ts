@@ -2,7 +2,6 @@
 
 import { randomUUID } from "crypto";
 import type { Article } from "../types.js";
-import type { Venue } from "../merge/venue.js";
 import type { EnrichedVenue, GoogleLookupCache, KnownMerge } from "../refine/google.js";
 import { inTransaction, type Db } from "./client.js";
 import { buildVenueRecords } from "./records.js";
@@ -12,7 +11,6 @@ export type PipelineData = {
   articles: Record<string, Article[]>;
   lookups: GoogleLookupCache;
   knownMerges: KnownMerge[];
-  merged: Venue[];
   refined: EnrichedVenue[];
 };
 
@@ -141,11 +139,7 @@ export function assignVenueIds(
 }
 
 async function publishVenues(db: Db, data: PipelineData, force: boolean): Promise<PublishCounts> {
-  const { venues, sources } = buildVenueRecords(
-    data.merged,
-    data.refined,
-    Object.values(data.articles).flat()
-  );
+  const { venues, sources } = buildVenueRecords(data.refined);
 
   if (!force) {
     const previous = await count(
@@ -177,12 +171,6 @@ async function publishVenues(db: Db, data: PipelineData, force: boolean): Promis
     "update public.venues set removed_at = now() where removed_at is null and id <> all($1::uuid[])",
     [currentIds]
   );
-  // Covers venues that are no longer updated by the statement above.
-  await db.exec(
-    `update public.venues set google_lat = null, google_lng = null
-     where google_lat is not null and google_checked_at < now() - interval '30 days'`
-  );
-
   await db.query("delete from public.venue_sources where venue_id = any($1::uuid[])", [currentIds]);
   await writeInBatches(
     db,

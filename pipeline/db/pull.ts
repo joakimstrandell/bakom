@@ -7,7 +7,20 @@ import type { Db } from "./client.js";
 /** The parts of an EnrichedVenue the refine step carries over from a previous run. */
 export type KnownVenue = Pick<
   EnrichedVenue,
-  "id" | "googlePlaceId" | "category" | "metroRegion" | "lat" | "lng" | "googleCheckedAt"
+  | "id"
+  | "city"
+  | "lat"
+  | "lng"
+  | "phone"
+  | "website"
+  | "hours"
+  | "googlePlaceId"
+  | "googleRating"
+  | "googleRatingCount"
+  | "googleMapsUri"
+  | "googlePrimaryType"
+  | "businessStatus"
+  | "googleCheckedAt"
 > & { quotes: { sourceId: string; excerpt: string }[] };
 
 export type PulledData = {
@@ -42,14 +55,11 @@ export async function pull(db: Db): Promise<PulledData> {
      from pipeline.known_merges order by position`
   );
 
-  const venueRows = await db.query<
-    Omit<KnownVenue, "googleCheckedAt"> & {
-      googleCheckedAt: Date | null;
-    }
-  >(
-    `select v.slug as id, v.google_place_id as "googlePlaceId", v.category,
-            v.metro_region as "metroRegion",
-            coalesce(v.google_lat, v.lat) as lat, coalesce(v.google_lng, v.lng) as lng,
+  const venueRows = await db.query(
+    `select v.slug as id, v.city, v.lat, v.lng, v.phone, v.website, v.hours,
+            v.google_place_id as "googlePlaceId", v.google_rating as "googleRating",
+            v.google_rating_count as "googleRatingCount", v.google_maps_uri as "googleMapsUri",
+            v.google_primary_type as "googlePrimaryType", v.business_status as "businessStatus",
             v.google_checked_at as "googleCheckedAt",
             coalesce((
               select jsonb_agg(jsonb_build_object('sourceId', s.source, 'excerpt', s.excerpt))
@@ -65,9 +75,14 @@ export async function pull(db: Db): Promise<PulledData> {
     articles,
     lookups,
     knownMerges: mergeRows.rows,
-    venues: venueRows.rows.map((v) => ({
-      ...v,
-      googleCheckedAt: v.googleCheckedAt?.toISOString(),
-    })),
+    venues: venueRows.rows.map(
+      (v) =>
+        // The pipeline leaves unknown fields out instead of setting them to null.
+        Object.fromEntries(
+          Object.entries({ ...v, googleCheckedAt: v.googleCheckedAt?.toISOString() }).filter(
+            ([key, value]) => value != null || key === "googleRating"
+          )
+        ) as KnownVenue
+    ),
   };
 }

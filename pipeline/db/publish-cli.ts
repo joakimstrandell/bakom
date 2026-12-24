@@ -27,7 +27,6 @@ function loadPipelineData(): PipelineData {
     ),
     lookups: loadData<GoogleLookupCache>("google-lookups.json") ?? {},
     knownMerges: loadData<KnownMerge[]>("known-merges.json") ?? [],
-    merged,
     refined: refined.venues,
   };
 }

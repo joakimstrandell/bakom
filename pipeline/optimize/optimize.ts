@@ -51,7 +51,7 @@ type FrontendVenue = {
 
 // ─── Google primaryType → cuisine label ─────────────────────────
 
-const CUISINE_MAP: Record<string, string> = {
+export const CUISINE_MAP: Record<string, string> = {
   italian_restaurant: "Italienskt",
   french_restaurant: "Franskt",
   japanese_restaurant: "Japanskt",

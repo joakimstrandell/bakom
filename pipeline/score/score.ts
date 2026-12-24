@@ -199,7 +199,7 @@ const PERFECTION_THRESHOLD = 9.5;
 
 type SourceEntry = { source: string; weight: number; score: number };
 
-function collectSources(venue: EnrichedVenue, includeGoogle: boolean): {
+function collectSources(venue: EnrichedVenue): {
   entries: SourceEntry[];
   allScores: number[];
 } {
@@ -243,7 +243,7 @@ function collectSources(venue: EnrichedVenue, includeGoogle: boolean): {
     }
   }
 
-  const google = includeGoogle ? normalizeGoogle(venue) : null;
+  const google = normalizeGoogle(venue);
   if (google != null) {
     entries.push({ source: "google", weight: WEIGHTS.google, score: google });
     allScores.push(google);
@@ -252,12 +252,12 @@ function collectSources(venue: EnrichedVenue, includeGoogle: boolean): {
   return { entries, allScores };
 }
 
-function computeScore(venue: EnrichedVenue, includeGoogle: boolean): {
+function computeScore(venue: EnrichedVenue): {
   normalizedRatings: Record<string, number>;
   bakomScore: number;
   bakomScoreRaw: number;
 } {
-  const { entries, allScores } = collectSources(venue, includeGoogle);
+  const { entries, allScores } = collectSources(venue);
   const { ratings } = venue;
 
   if (entries.length === 0) {
@@ -354,17 +354,11 @@ function assignRanks(venues: ScoredVenue[]): void {
 
 // ─── Score a list of venues ─────────────────────────────────────
 
-/**
- * Score and rank venues without touching any files.
- * `includeGoogle: false` leaves the Google rating out of the average.
- */
-export function scoreVenues(
-  venues: EnrichedVenue[],
-  { includeGoogle = true }: { includeGoogle?: boolean } = {},
-): ScoredVenue[] {
+/** Score and rank venues without touching any files. */
+export function scoreVenues(venues: EnrichedVenue[]): ScoredVenue[] {
   const scored: ScoredVenue[] = venues.map((v) => ({
     ...v,
-    ...computeScore(v, includeGoogle),
+    ...computeScore(v),
     rankNational: 0,
     rankRegion: null,
   }));

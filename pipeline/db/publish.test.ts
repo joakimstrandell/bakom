@@ -1,13 +1,10 @@
 import { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import type { Venue } from "../merge/venue.js";
 import type { EnrichedVenue } from "../refine/google.js";
 import type { Article } from "../types.js";
 import { migrate, type Db } from "./client.js";
 import { assignVenueIds, publish, type PipelineData } from "./publish.js";
 import { pull } from "./pull.js";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 function article(id: string): Article {
   return {
@@ -19,7 +16,6 @@ function article(id: string): Article {
     contentType: "review",
     bodyText: "Text",
     venueName: id,
-    cuisine: ["Pizza"],
     collectedAt: "2026-01-02T00:00:00.000Z",
   };
 }
@@ -55,12 +51,10 @@ function venue(slug: string, extra: Partial<EnrichedVenue> = {}): EnrichedVenue 
 }
 
 function pipelineData(venues: EnrichedVenue[]): PipelineData {
-  const merged: Venue[] = venues.map((v) => ({ ...v, lat: 59, lng: 18 }));
   return {
     articles: { "svd-review": venues.map((v) => article(`article-${v.id}`)) },
     lookups: { a: { googlePlaceId: null, queriedAt: "2026-01-02T00:00:00.000Z" } },
     knownMerges: [{ googlePlaceId: "p", canonicalName: "A", aliases: ["B, C", 'D "E"'] }],
-    merged,
     refined: venues,
   };
 }
@@ -93,29 +87,27 @@ describe("publish", () => {
     expect(pulled.venues.map((v) => v.id)).toEqual(["a", "b"]);
   });
 
-  it("scores without the Google rating", async () => {
-    await publish(db, pipelineData([venue("a")]));
-    const { rows } = await db.query("select score from venues");
-    // SvD 5 of 6, scaled to the 75 ceiling for venues without a prestige source.
-    expect(rows[0].score).toBe(63);
-  });
-
-  it("stores Google coordinates only while they are fresh", async () => {
-    const checked = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString();
-    await publish(
-      db,
-      pipelineData([
-        venue("fresh", { googleCheckedAt: checked(29) }),
-        venue("old", { googleCheckedAt: checked(31) }),
-        venue("unknown"),
-      ])
-    );
-    const { rows } = await db.query("select slug, lat, google_lat from venues order by slug");
-    expect(rows).toEqual([
-      { slug: "fresh", lat: 59, google_lat: 59.3 },
-      { slug: "old", lat: 59, google_lat: null },
-      { slug: "unknown", lat: 59, google_lat: null },
-    ]);
+  it("keeps the Google data that the next refine carries over", async () => {
+    const google = {
+      phone: "08-1",
+      website: "https://example.com",
+      hours: [{ days: [1, 2], open: "11:00", close: "22:00" }],
+      googleMapsUri: "https://maps.example.com",
+      googlePrimaryType: "pizza_restaurant",
+      businessStatus: "OPERATIONAL",
+      googleCheckedAt: "2026-01-03T00:00:00.000Z",
+    };
+    await publish(db, pipelineData([venue("a", google)]));
+    expect((await pull(db)).venues[0]).toMatchObject({
+      ...google,
+      googlePlaceId: "place-a",
+      googleRating: 1,
+      googleRatingCount: 500,
+      lat: 59.3,
+      lng: 18.1,
+    });
+    const { rows } = await db.query("select cuisine from venues");
+    expect(rows).toEqual([{ cuisine: "Pizza" }]);
   });
 
   it("keeps a venue's ID when its slug changes, even if two swap", async () => {

@@ -510,9 +510,7 @@ What a publish does:
 - Stops if venues, or the articles of any source, would drop by more than 20%
 - Compares article, venue and venue source counts with the files before committing
 
-On a machine without `pipeline/.data`, run `pipeline:pull` before the other steps. It restores articles, Google lookups, known merges and known place IDs, so known venues are not looked up again.
-
-After a pull, `pipeline:optimize` writes incomplete frontend JSON, because the Google fields it uses are not in the database.
+On a machine without `pipeline/.data`, run `pipeline:pull` before the other steps. It restores articles, Google lookups, known merges and each venue's Google data, so known venues are not looked up again.
 
 **Tables**
 
@@ -525,18 +523,13 @@ After a pull, `pipeline:optimize` writes incomplete frontend JSON, because the G
 
 `venues` and `venue_sources` have row level security on and no policies, so Supabase's web API returns nothing from them. Code that connects with `DATABASE_URL` is not affected.
 
-The app should only read `venues` and `venue_sources`. A listed venue has `removed_at is null`, `score > 0` and `category <> 'exclude'`. Show `coalesce(google_lat, lat)` and `coalesce(google_lng, lng)`.
+The app should only read `venues` and `venue_sources`. A listed venue has `removed_at is null`, `score > 0` and `category <> 'exclude'`.
 
 User data such as saved places should reference `venues.id`, not the slug.
 
-**What is stored from Google**
+**Google data**
 
-[Google's terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) allow storing place IDs, and coordinates for 30 days. So:
-
-- `google_lat` and `google_lng` are only written while `google_checked_at` is under 30 days old, and each publish clears older ones
-- Google's rating, opening hours, phone, website and type are not stored
-- The score in the database leaves the Google rating out, so it differs from `venues-scored.json`
-- `category` and `metro_region` are still worked out from Google's type and location
+The database stores Google's rating, opening hours, phone, website, type and coordinates, as the JSON files do. See [Google's terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) for how long each field may be kept. `google_checked_at` shows how old a venue's Google data is.
 
 ---
 
