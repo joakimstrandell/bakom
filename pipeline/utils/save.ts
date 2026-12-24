@@ -1,6 +1,6 @@
 /** JSON save/load utilities for pipeline data. */
 
-import { readFileSync, writeFileSync, existsSync, mkdirSync } from "fs";
+import { readFileSync, readdirSync, writeFileSync, existsSync, mkdirSync } from "fs";
 import { join, dirname } from "path";
 import { fileURLToPath } from "url";
 
@@ -27,6 +27,14 @@ export function loadArticles<T>(filename: string): T | null {
   const path = join(ARTICLES_DIR, filename);
   if (!existsSync(path)) return null;
   return JSON.parse(readFileSync(path, "utf-8"));
+}
+
+/** File names of all collected article files, one per source. */
+export function listArticleFiles(): string[] {
+  if (!existsSync(ARTICLES_DIR)) return [];
+  return readdirSync(ARTICLES_DIR)
+    .filter((f) => f.endsWith(".json"))
+    .sort();
 }
 
 /** Save data to pipeline/.data/{filename} (top-level, not articles/) */

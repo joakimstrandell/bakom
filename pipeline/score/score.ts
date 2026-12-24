@@ -199,7 +199,7 @@ const PERFECTION_THRESHOLD = 9.5;
 
 type SourceEntry = { source: string; weight: number; score: number };
 
-function collectSources(venue: EnrichedVenue): {
+function collectSources(venue: EnrichedVenue, includeGoogle: boolean): {
   entries: SourceEntry[];
   allScores: number[];
 } {
@@ -243,7 +243,7 @@ function collectSources(venue: EnrichedVenue): {
     }
   }
 
-  const google = normalizeGoogle(venue);
+  const google = includeGoogle ? normalizeGoogle(venue) : null;
   if (google != null) {
     entries.push({ source: "google", weight: WEIGHTS.google, score: google });
     allScores.push(google);
@@ -252,12 +252,12 @@ function collectSources(venue: EnrichedVenue): {
   return { entries, allScores };
 }
 
-function computeScore(venue: EnrichedVenue): {
+function computeScore(venue: EnrichedVenue, includeGoogle: boolean): {
   normalizedRatings: Record<string, number>;
   bakomScore: number;
   bakomScoreRaw: number;
 } {
-  const { entries, allScores } = collectSources(venue);
+  const { entries, allScores } = collectSources(venue, includeGoogle);
   const { ratings } = venue;
 
   if (entries.length === 0) {
@@ -352,6 +352,26 @@ function assignRanks(venues: ScoredVenue[]): void {
   }
 }
 
+// ─── Score a list of venues ─────────────────────────────────────
+
+/**
+ * Score and rank venues without touching any files.
+ * `includeGoogle: false` leaves the Google rating out of the average.
+ */
+export function scoreVenues(
+  venues: EnrichedVenue[],
+  { includeGoogle = true }: { includeGoogle?: boolean } = {},
+): ScoredVenue[] {
+  const scored: ScoredVenue[] = venues.map((v) => ({
+    ...v,
+    ...computeScore(v, includeGoogle),
+    rankNational: 0,
+    rankRegion: null,
+  }));
+  assignRanks(scored);
+  return scored;
+}
+
 // ─── Main score function ────────────────────────────────────────
 
 export async function scoreAll(): Promise<ScoredVenue[]> {
@@ -369,21 +389,7 @@ export async function scoreAll(): Promise<ScoredVenue[]> {
   const venues = refined.venues;
   console.log(`  Loaded ${venues.length} venues`);
 
-  // Score each venue
-  const scored: ScoredVenue[] = venues.map((v) => {
-    const { normalizedRatings, bakomScore, bakomScoreRaw } = computeScore(v);
-    return {
-      ...v,
-      normalizedRatings,
-      bakomScore,
-      bakomScoreRaw,
-      rankNational: 0,
-      rankRegion: null,
-    };
-  });
-
-  // Assign ranks
-  assignRanks(scored);
+  const scored = scoreVenues(venues);
 
   // Save
   saveData("venues-scored.json", scored);

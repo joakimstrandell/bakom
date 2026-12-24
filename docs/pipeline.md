@@ -34,6 +34,12 @@ pipeline/
   sources/
     registry.ts           Source registry
     definitions/          Per-source definitions (whiteguide, dn, svd, michelin, di, krogguiden, falstaff)
+  db/
+    migrations/           Numbered SQL files, applied once each
+    client.ts             Connection, transactions, migrations
+    records.ts            Pipeline output → database rows
+    publish.ts            Writes a run to the database (CLI: publish-cli.ts)
+    pull.ts               Restores the pipeline's input (CLI: pull-cli.ts)
   utils/
     fetch.ts              HTTP fetch with retry + rate-limit handling
     save.ts               JSON save/load for articles + data files
@@ -95,6 +101,11 @@ pnpm pipeline:score
 
 # ── Optimize ──
 pnpm pipeline:optimize
+
+# ── Database (needs DATABASE_URL) ──
+pnpm pipeline:publish          # Write the results to the database
+pnpm pipeline:publish --force  # Allow a drop of more than 20%
+pnpm pipeline:pull             # Restore the input on a machine without pipeline/.data
 ```
 
 ## Data Model
@@ -482,6 +493,41 @@ Shapes scored venues into frontend-ready JSON. Run: `pnpm pipeline:optimize`
 **Output**:
 - `restaurants.frontend.json` — ~1,342 restaurants sorted by rank
 - `hotels.frontend.json` — ~179 hotels sorted by rank
+
+### Phase 6: Publish ✅
+
+Writes the run to Postgres. Run: `pnpm pipeline:publish` with `DATABASE_URL` set. Works with any Postgres host.
+
+- Applies new files in `pipeline/db/migrations/` first
+- Writes in one transaction, so readers see the whole run or the previous one
+- Stops if venues, or the articles of any source, would drop by more than 20%
+- Compares article, venue and venue source counts with the files before committing
+
+On a machine without `pipeline/.data`, run `pipeline:pull` before the other steps. It restores articles, Google lookups, known merges and known place IDs, so known venues are not looked up again.
+
+After a pull, `pipeline:optimize` writes incomplete frontend JSON, because the Google fields it uses are not in the database.
+
+**Tables**
+
+| Table | Content |
+|---|---|
+| `venues` | One row per place. `id` never changes; `slug` can. `removed_at` is set when a run no longer finds the venue |
+| `venue_sources` | One row per review source and venue: link, rating, excerpt |
+| `pipeline.articles` | Collected articles, including full text |
+| `pipeline.google_lookups`, `pipeline.known_merges` | State the refine and merge steps need between runs |
+
+The app should only read `venues` and `venue_sources`. A listed venue has `removed_at is null`, `score > 0` and `category <> 'exclude'`. Show `coalesce(google_lat, lat)` and `coalesce(google_lng, lng)`.
+
+User data such as saved places should reference `venues.id`, not the slug.
+
+**What is stored from Google**
+
+[Google's terms](https://cloud.google.com/terms/maps-platform/eea/maps-service-terms) allow storing place IDs, and coordinates for 30 days. So:
+
+- `google_lat` and `google_lng` are only written while `google_checked_at` is under 30 days old, and each publish clears older ones
+- Google's rating, opening hours, phone, website and type are not stored
+- The score in the database leaves the Google rating out, so it differs from `venues-scored.json`
+- `category` and `metro_region` are still worked out from Google's type and location
 
 ---
 
