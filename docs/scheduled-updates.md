@@ -27,14 +27,15 @@ Add these under Settings > Secrets and variables > Actions, in the repository th
 | Name | Used for |
 |---|---|
 | `GOOGLE_PLACES_API_KEY` | Looking up new venues. Not needed when the Google limit is 0 |
-| `DATABASE_URL` | Loading and saving data. Not needed for a trial run |
+| `DATABASE_URL` | Loading and saving data. Use Supabase's session pooler address (port 5432), because the direct address needs IPv6. Not needed for a trial run |
+| `DATABASE_CA_CERT` | The text of Supabase's SSL certificate. Loading and saving refuse to connect without it. Not needed for a trial run |
 
 ## Switching on the daily run
 
 1. Check that both of these have been merged:
    - Collection that is safe to run unattended: `pnpm pipeline:collect --source <id>` keeps the last good file and exits with an error when a source fails or shrinks suspiciously.
    - The database, with `pnpm pipeline:pull` and `pnpm pipeline:publish`.
-2. Add the two secrets.
+2. Add the three secrets.
 3. Start a trial run with the default settings and compare the entry counts in its summary.
 4. Start a run with `save` on and check that it ends green. Saving stops by itself if venues or a source's articles drop by more than 20%.
 5. Remove the `#` in front of the two `schedule` lines in the workflow and merge that to the default branch.
