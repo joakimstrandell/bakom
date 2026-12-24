@@ -9,7 +9,10 @@
 | Every run | White Guide (reviews and news), SvD, Michelin, DI, Krogguiden, Thatsup |
 | Never | Falstaff (needs a browser) and DN (needs a login). They keep their last good data |
 
-Then merge, Google lookups for new venues only, score and optimize. A trial run (`save` off) stores nothing. It leaves the four frontend files as a download on the run for 14 days.
+Then merge, Google lookups for new venues only, and score.
+
+- **Saving run** (`save` on, and every scheduled run): starts from the database and saves back to it. It does not build the frontend files, because the database leaves out Google ratings and hours and the files would be incomplete.
+- **Trial run** (`save` off): starts from the files in the repository and stores nothing. It leaves the four frontend files as a download on the run for 14 days.
 
 ## When something fails
 
@@ -33,7 +36,7 @@ Add these under Settings > Secrets and variables > Actions, in the repository th
    - The database, with `pnpm pipeline:pull` and `pnpm pipeline:publish`.
 2. Add the two secrets.
 3. Start a trial run with the default settings and compare the entry counts in its summary.
-4. Start a run with `save` on and check the app's data.
+4. Start a run with `save` on and check that it ends green. Saving stops by itself if venues or a source's articles drop by more than 20%.
 5. Remove the `#` in front of the two `schedule` lines in the workflow and merge that to the default branch.
 
 To pause it later, use Actions > Update data > Disable workflow.
@@ -52,6 +55,6 @@ Google figures are list prices, checked December 2026: [pricing](https://develop
 | Ratings, hours, phone, website (Place Details Enterprise, $20 per 1,000, 1,000 free) | 32 a day | 113 days | $0 |
 | The same, faster | 120 a day | 30 days | about $54 |
 
-The recommendation is the first row. It catches closed venues within a month and keeps coordinates inside [Google's 30-day storage limit](https://developers.google.com/maps/documentation/places/web-service/policies). The other two rows only make sense if ratings and hours are stored, which that policy generally does not allow. The rotation needs a "last checked" time per venue, so it waits for the database.
+The recommendation is the first row. It catches closed venues within a month and keeps coordinates inside [Google's 30-day storage limit](https://developers.google.com/maps/documentation/places/web-service/policies). The other two rows only make sense if ratings and hours are stored, which that policy generally does not allow. The rotation needs the "Google checked at" time per venue that comes with the database, so it waits for that.
 
 **GitHub Actions.** A private repository on the Free plan includes [2,000 minutes a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and more costs $0.006 per minute on Linux. A run is estimated at 45 minutes, about 1,400 a month. The first trial run will show the real figure.

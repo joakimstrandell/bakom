@@ -56,7 +56,8 @@ jobs:
         if: env.SAVE == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: pnpm pipeline:pull
+        # --force replaces the article files that came with the checkout
+        run: pnpm pipeline:pull --force
 
       # One source at a time, so a broken one never stops the others
       - name: Collect
@@ -93,15 +94,19 @@ jobs:
         run: pnpm pipeline:refine --limit "$GOOGLE_LIMIT"
 
       - run: pnpm pipeline:score
-      - run: pnpm pipeline:optimize
-
       - name: Save to the database
         if: env.SAVE == 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: pnpm pipeline:publish
 
-      - name: Keep the result for inspection
+      # Trial runs only: the database leaves out Google ratings and hours, so
+      # after a pull these files would be incomplete and must not reach the app
+      - name: Build the frontend files
+        if: env.SAVE != 'true'
+        run: pnpm pipeline:optimize
+      - name: Keep the frontend files for inspection
+        if: env.SAVE != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: optimized-data
