@@ -13,15 +13,15 @@
  */
 
 import { createHash } from "crypto";
-import { saveArticles, loadData } from "../utils/save.js";
+import { dataModifiedAt, loadData } from "../utils/save.js";
 import { normalizeVenueName, normalizeCity } from "../utils/normalize.js";
 import type { Article } from "../types.js";
+import type { Collector } from "./types.js";
 
 // ─── Config ─────────────────────────────────────────────────────
 
 const SOURCE_ID = "falstaff";
 const RAW_FILE = "falstaff-raw.json";
-const OUT_FILE = "falstaff.json";
 
 // ─── Types ──────────────────────────────────────────────────────
 
@@ -44,14 +44,7 @@ interface FalstaffRaw {
 // ─── Helpers ────────────────────────────────────────────────────
 
 function articleId(url: string): string {
-  return createHash("sha256")
-    .update(`${SOURCE_ID}:${url}`)
-    .digest("hex")
-    .slice(0, 16);
-}
-
-function now(): string {
-  return new Date().toISOString();
+  return createHash("sha256").update(`${SOURCE_ID}:${url}`).digest("hex").slice(0, 16);
 }
 
 /**
@@ -79,11 +72,14 @@ function parseAddress(address: string): { street: string; city: string } {
  *  Restaurants: food(/50), service(/20), wine(/20), style(/10)
  *  Bars: drinks(/50), service(/20), range(/10), style(/20)
  *  Maps to: food, service, drinks, ambiance */
-function normalizeSubScores(subs: Record<string, FalstaffSubScore>): import("../types.js").DimensionalScores {
+function normalizeSubScores(
+  subs: Record<string, FalstaffSubScore>
+): import("../types.js").DimensionalScores {
   const result: import("../types.js").DimensionalScores = {};
   if (subs.food) result.food = Math.round((subs.food.score / subs.food.max) * 10 * 10) / 10;
   if (subs.drinks) result.drinks = Math.round((subs.drinks.score / subs.drinks.max) * 10 * 10) / 10;
-  if (subs.service) result.service = Math.round((subs.service.score / subs.service.max) * 10 * 10) / 10;
+  if (subs.service)
+    result.service = Math.round((subs.service.score / subs.service.max) * 10 * 10) / 10;
   if (subs.style) result.ambiance = Math.round((subs.style.score / subs.style.max) * 10 * 10) / 10;
   if (subs.wine) result.drinks = Math.round((subs.wine.score / subs.wine.max) * 10 * 10) / 10;
   return result;
@@ -91,12 +87,11 @@ function normalizeSubScores(subs: Record<string, FalstaffSubScore>): import("../
 
 // ─── Convert to Article ────────────────────────────────────────
 
-function rawToArticle(entry: FalstaffRaw): Article {
+function rawToArticle(entry: FalstaffRaw, scrapedAt: string): Article {
   // Use numeric score directly — no fork-to-score conversion
   // (the scraper only includes rated venues, so score should be present)
-  const score = entry.score != null && entry.score >= 80 && entry.score <= 100
-    ? entry.score
-    : undefined;
+  const score =
+    entry.score != null && entry.score >= 80 && entry.score <= 100 ? entry.score : undefined;
 
   const { street, city } = parseAddress(entry.address);
 
@@ -109,7 +104,7 @@ function rawToArticle(entry: FalstaffRaw): Article {
     contentType: "review",
     bodyText: entry.bodyText || "",
 
-    venueType: entry.url.includes("/bars/") ? "bar" as const : "restaurant" as const,
+    venueType: entry.url.includes("/bars/") ? ("bar" as const) : ("restaurant" as const),
     venueName: normalizeVenueName(entry.name),
     venueAddress: street || undefined,
     venueCity: city ? normalizeCity(city) : undefined,
@@ -118,28 +113,35 @@ function rawToArticle(entry: FalstaffRaw): Article {
     explicitSubScores: entry.subScores ? normalizeSubScores(entry.subScores) : undefined,
     cuisine: entry.cuisine.length > 0 ? entry.cuisine : undefined,
 
-    collectedAt: now(),
+    collectedAt: scrapedAt,
   };
 }
 
 // ─── Main Collector ─────────────────────────────────────────────
 
-export async function collectFalstaff(): Promise<Article[]> {
+export const collectFalstaff: Collector = async ({ previous }) => {
   console.log("\n=== Falstaff ===\n");
 
-  // Load cached raw data (scraped via Chrome browser due to Cloudflare protection)
   const rawData = loadData<FalstaffRaw[]>(RAW_FILE);
+  const scrapedAt = dataModifiedAt(RAW_FILE)?.toISOString();
 
-  if (!rawData) {
-    console.log("  No falstaff-raw.json found in .data/ directory.");
-    console.log("  Run /scrape-falstaff to scrape data via Chrome MCP first.");
-    return [];
+  if (!rawData || !scrapedAt) {
+    return {
+      articles: previous,
+      notRefreshed: "needs a real browser, run /scrape-falstaff to refresh",
+    };
+  }
+
+  // An old scrape left on disk must not replace a newer one, or look fresh
+  if (previous.some((a) => a.collectedAt >= scrapedAt)) {
+    return {
+      articles: previous,
+      notRefreshed: `no new scrape since ${scrapedAt.slice(0, 10)}, run /scrape-falstaff to refresh`,
+    };
   }
 
   console.log(`  Loaded ${rawData.length} entries from ${RAW_FILE}`);
-
-  // Convert to articles
-  const articles = rawData.map(rawToArticle);
+  const articles = rawData.map((entry) => rawToArticle(entry, scrapedAt));
 
   // Stats
   const withScore = articles.filter((a) => a.score != null).length;
@@ -149,7 +151,6 @@ export async function collectFalstaff(): Promise<Article[]> {
     cities[c] = (cities[c] || 0) + 1;
   }
 
-  saveArticles(OUT_FILE, articles);
   console.log(`\n  Total: ${articles.length} restaurants`);
   console.log(`  With score: ${withScore}`);
   console.log(
@@ -157,8 +158,8 @@ export async function collectFalstaff(): Promise<Article[]> {
       .sort((a, b) => b[1] - a[1])
       .slice(0, 10)
       .map(([c, n]) => `${c} (${n})`)
-      .join(", ")}`,
+      .join(", ")}`
   );
 
-  return articles;
-}
+  return { articles };
+};

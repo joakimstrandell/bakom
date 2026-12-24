@@ -9,8 +9,10 @@ pipeline/
   types.ts                Article, SourceDefinition, SubArticle types
   collect/
     index.ts              Collect CLI entry point
+    run.ts                Runs sources in isolation, decides what to save, report
+    types.ts              Collector contract
     whiteguide.ts         White Guide collector (API)
-    dn.ts                 DN Krogkommissionen collector (RSS + Chrome MCP)
+    dn.ts                 DN Krogkommissionen collector (RSS, scores added by hand)
     svd.ts                SvD Krogguiden collector (API + JSON-LD)
     michelin.ts           Guide Michelin collector (HTML scraping, restaurants + hotels)
     di.ts                 DI Weekend collector (JSON API)
@@ -37,9 +39,12 @@ pipeline/
   utils/
     fetch.ts              HTTP fetch with retry + rate-limit handling
     save.ts               JSON save/load for articles + data files
+    guard.ts              Detects suspicious drops against the last good data
+    previous.ts           Fills gaps in a scrape from the last good data
     normalize.ts          Shared normalizers (address, venue name, price, city)
   .data/
     articles/             Raw collected articles per source
+    collect-report.json   Outcome of the last collection, per source
     falstaff-raw.json     Cached Falstaff scrape (Chrome-based, Cloudflare-protected)
     venues-merged.json    Merged venue records (with quotes)
     venues-refined.json   Google-enriched venues (with sourceHash for incremental)
@@ -68,6 +73,9 @@ pnpm pipeline:collect --source falstaff
 # Force re-scrape (for incremental collectors)
 pnpm pipeline:collect --source krogguiden --force
 
+# Save a large drop after checking that it is real (see "Unattended runs")
+pnpm pipeline:collect --source thatsup --accept-drop thatsup
+
 # Skip normalization step
 pnpm pipeline:collect --skip-normalize
 
@@ -75,20 +83,13 @@ pnpm pipeline:collect --skip-normalize
 # These require Chrome MCP (Claude in Chrome extension) with a logged-in browser.
 # Run via Claude Code skills:
 /scrape-falstaff                      # Falstaff (Cloudflare-protected)
-/enrich-quotes --source dn            # DN (paywalled, requires login)
-/enrich-quotes --source di            # DI (blocks server-side HTTP)
+/enrich-quotes --source dn            # DN scores and addresses (paywalled, requires login)
 
 # ── Merge ──
 pnpm pipeline:merge
 
-# ── Refine (Step 1: Google Places enrichment) ──
+# ── Refine (Google Places enrichment) ──
 pnpm pipeline:refine
-
-# ── Refine (Step 2: LLM quote extraction) ──
-# Run via Claude Code skill (Claude extracts quotes inline, no API cost):
-/refine-quotes
-/refine-quotes --limit 50    # Process at most 50 venues
-/refine-quotes --force       # Re-extract all quotes
 
 # ── Score ──
 pnpm pipeline:score
@@ -96,6 +97,36 @@ pnpm pipeline:score
 # ── Optimize ──
 pnpm pipeline:optimize
 ```
+
+## Unattended runs
+
+`pnpm pipeline:collect` is safe to run without anyone watching. Collectors only return data. `collect/run.ts` decides whether to save it, so a source file always holds the last good data.
+
+- **Isolation**: each source runs on its own, with a 60-minute limit. If one fails, the others still run and its file isn't touched.
+- **Drop check** (`utils/guard.ts`): a result is rejected if it loses more than 10% of the entries, ratings, sub-scores, tags, addresses or entries of one venue type, or if more than 10% of the known entries are missing. Groups under 20 aren't checked. Between March and May 2026, normal runs lost at most 2.6% of entries, while broken ones lost 76% or more. An empty result is always rejected.
+- **Accepting a real drop**: rejected data is not saved, and the next run is compared with the same old data. Once you have checked that the drop is real, run with `--accept-drop <source>`.
+- **Partial failures**: if some pages of a source fail, the earlier details for those entries are kept and the report has a warning.
+- **Sources that need a person**: Falstaff (Cloudflare) and DN scores (login) keep their last good data. The report says how old data is once it passes 30 days.
+
+The outcome is printed and written to `.data/collect-report.json`, with a `status` for each source:
+
+| Status | Meaning |
+|---|---|
+| `updated` | New data saved |
+| `not_refreshed` | Not contacted, needs a person with a browser |
+| `failed` | Could not be collected, old data kept |
+| `rejected` | Looked wrong, old data kept |
+
+Exit codes: `0` if all is well, `1` if a source failed or was rejected (the run still finished and the later steps can go on), `2` if the run itself could not start or finish.
+
+### Text that nothing uses
+
+The app and the score don't use article text or quote excerpts. On 2026-12-24 the app's files were rebuilt with all 2,611 texts and all quotes removed, and came out byte-identical. So these steps are not part of a normal run:
+
+- `/enrich-quotes --source di` (DI article text)
+- `/refine-quotes` (LLM quote excerpts)
+
+White Guide review text is read once per venue instead of on every run, and no text is stored for new DN articles. The skills remain in case the app starts to show quotes.
 
 ## Data Model
 
@@ -185,8 +216,9 @@ For sources without city data (SvD), the name threshold is raised to 0.90 to avo
 1. Create source definition in `sources/definitions/{source}.ts`
 2. Register it in `sources/registry.ts`
 3. Create collector in `collect/{source}.ts`
-4. Add collector to `COLLECTORS` map in `collect.ts`
-5. Add data file to `DATA_FILES` array in `collect.ts`
+4. Add collector to the `COLLECTORS` map in `collect/index.ts`. The data is saved as `{sourceId}.json`
+
+A collector gets the last good data as `previous` and returns the complete new data set. It must throw when the source can't be read, and never return a short list as if it were complete.
 
 ---
 
@@ -207,7 +239,7 @@ Fetches all rated venues from the White Guide API across four venue types: resta
 
 Sub-scores are normalized to 0-10 scale. White Guide does not use a single numeric rating — venues are ranked by classification labels stored in `tags`.
 
-After API collection, the collector makes a second pass to fetch review text (bodyText) from each venue's detail page on whiteguide.com. The `.review` div contains the editorial review text.
+After API collection, the collector fetches review text (bodyText) from the detail page on whiteguide.com of each venue that hasn't been read before (`--force` reads all). The `.review` div contains the editorial review text.
 
 **Output**: `whiteguide-review.json` (~942 entries, ~99% with bodyText)
 
@@ -228,7 +260,7 @@ Paginated API (`admin.whiteguide.com/api/articles`), sorted by publish date desc
 
 ### Collection (Step 1: RSS)
 
-The collector discovers articles via the public RSS feed at `dn.se/rss/om/krogkommissionen/`. For each new URL it scrapes public metadata (title, date, og:description) — the article body is behind DN's paywall.
+The collector discovers articles via the public RSS feed at `dn.se/rss/om/krogkommissionen/`. For each new URL it reads the title and date from the public page. No DN text is stored (`bodyText` is empty).
 
 Articles where the title matches `"VenueName: headline"` get `contentType: "review"` with `venueName` extracted. Everything else gets `contentType: "listing"`.
 
@@ -240,7 +272,9 @@ Since DN is paywalled, full article data requires a logged-in browser session. E
 2. Batch-fetch article URLs via `fetch()` (same-origin, uses existing session cookies)
 3. Parse HTML with DOMParser: extract score (Betyg), address, price class
 4. For listings (articles with 2+ venue h2 headings): extract `subArticles` with per-venue scores and addresses
-5. Apply results to `dn-review.json` and set `enrichedAt`
+5. Apply results to `dn-review.json` and set `enrichedAt`. Don't store article text
+
+Until this is done, new articles have no score. The collection report says how many are waiting.
 
 **Output**: `dn-review.json` (~364 articles)
 
@@ -317,7 +351,7 @@ DI Weekend restaurant guide. Single JSON API endpoint returns all restaurants (~
 1. **Fetch**: Single POST to `di.se/pang-ms/widgets/RestaurantGuide/` returns all entries in a cols/rows tabular format
 2. **Parse**: Maps column indices to fields (name, address, city, scores, price, coordinates, URL, date)
 3. **Sub-scores**: Food (max 15), Environment (max 5), Service (max 5) — normalized to 0-10 scale
-4. **Snapshot API + incremental merge**: fetches all restaurants from the API each run, but preserves `bodyText` and `enrichedAt` on existing articles (matches DN/SvD/Krogguiden pattern). As of 2026-04, bodyText added by `/enrich-quotes --source di` survives re-collection.
+4. **Snapshot API**: fetches all restaurants from the API each run, but keeps `bodyText` and `enrichedAt` that were added earlier
 
 ### Price mapping
 
@@ -342,7 +376,8 @@ Two-phase scrape:
 
 1. **Slug discovery**: AJAX POST pagination at `krogguiden.se/ajax/getMoreListRestaurants` discovers restaurant slugs. Supplemented by search endpoint for any missed
 2. **Detail pages**: Each restaurant page at `/restauranger/view/{slug}` has `<script type="application/ld+json">` with `@type: "Restaurant"` providing name, address, city, price range, cuisine, rating
-3. **Incremental**: Skips already-collected slugs. `--force` re-scrapes everything
+3. **Refresh**: each run reads all new entries and re-checks the 100 known ones that were checked longest ago, so a daily run covers everything in about a week. `collectedAt` says when an entry was last checked. `--force` re-checks everything (~22 min)
+4. **Closures**: an entry is removed when its page is gone (404, 410 or a redirect elsewhere), or when it has left the listing and its page no longer describes a restaurant. Entries that left the listing are checked first. If over 20% of the re-checked pages fail or are gone, the source counts as failed instead
 
 ### Price mapping
 
@@ -395,8 +430,7 @@ Two-step collection process:
 
 **Step 2 — Manual MCP skills**: Sources that require a real browser (Cloudflare protection, paywalls, HTTP blocking) are collected via Chrome MCP skills:
 - `/scrape-falstaff` — Falstaff venues + bodyText (Cloudflare-protected)
-- `/enrich-quotes --source dn` — DN article text (paywalled, requires login)
-- `/enrich-quotes --source di` — DI article text (blocks server-side HTTP)
+- `/enrich-quotes --source dn` — DN scores and addresses (paywalled, requires login)
 
 ### Phase 2: Merge ✅
 
@@ -404,9 +438,7 @@ Articles merged into unified Venue records. Fuzzy name + address matching with c
 
 ### Phase 3: Refine ✅
 
-Two-step refinement:
-
-**Step 1 — Google Places enrichment** (`pnpm pipeline:refine`): Enriches venues with Google Places API data.
+**Google Places enrichment** (`pnpm pipeline:refine`): Enriches venues with Google Places API data.
 
 **Google Places Text Search** for each venue:
 - Searches by `"{name}, {city}, Sweden"` with city-based location bias (50 km radius)
@@ -428,7 +460,7 @@ Two-step refinement:
 
 **Output**: `venues-refined.json` (~1,566 venues with `sourceHash` for incremental detection)
 
-**Step 2 — LLM quote extraction** (`/refine-quotes`): A Claude Code skill where Claude reads `venues-refined.json` and extracts short, representative editorial quotes from the full `bodyText` stored in each venue's `quotes[]`. For each quote, Claude picks the most vivid 1-2 sentence excerpt and stores it as `excerpt` alongside the original `text`. No API cost — Claude processes quotes inline. Supports `--limit N` and `--force` flags. Saves progress incrementally.
+**LLM quote extraction** (`/refine-quotes`, not part of a normal run): A Claude Code skill where Claude reads `venues-refined.json` and extracts short, representative editorial quotes from the full `bodyText` stored in each venue's `quotes[]`. For each quote, Claude picks the most vivid 1-2 sentence excerpt and stores it as `excerpt` alongside the original `text`. No API cost — Claude processes quotes inline. Supports `--limit N` and `--force` flags. Saves progress incrementally.
 
 For large sets (>100 venues), the skill dispatches N parallel sub-agents (~100 venues each). Proven runtime: 1887 quotes, 1873 extracted in ~7 min wall-clock across 10 agents. See the skill for the shard + dispatch pattern.
 
@@ -500,12 +532,8 @@ Workarounds (in order of preference):
 
 `fetch("https://www.di.se/nyheter/...")` from Node with a browser `User-Agent` returns HTTP 200 — but the HTML body is the paywall signup page, not article content. Detection: real articles contain dish/venue-specific text; paywall pages contain `"Är du redan prenumerant"` or `"Prenumerera utan bindningstid"`.
 
-Only Chrome same-origin `fetch()` from `di.se` returns real article bodies. Use `/enrich-quotes --source di` with Chrome MCP.
-
-### DI collector wipes enrichment (fixed 2026-04)
-
-Historical issue: `pnpm pipeline:collect --source di` used to overwrite `bodyText` and `enrichedAt` on every run, wiping all data added by `/enrich-quotes`. Fixed by adding a load-and-merge pass to the collector (matching the DN/SvD pattern). If you see this behavior on another source, it's the same bug pattern — patch that collector the same way.
+Only Chrome same-origin `fetch()` from `di.se` returns real article bodies. A normal run doesn't need them.
 
 ### whiteguide-news count unexpectedly dropped (open)
 
-Observed 2026-04-16: `whiteguide-news.json` went from 2400 → 166 articles after a fresh `pnpm pipeline:collect`. The cutoff date is 2025-01-01 (docs say paginated newest-first, stops at cutoff). Needs investigation — either the API changed, pagination stops early, or the cutoff logic was modified. Does not affect venue data (news isn't merged into venues).
+Observed 2026-04-16: `whiteguide-news.json` went from 2400 → 166 articles after a fresh `pnpm pipeline:collect`. The cutoff date is 2025-01-01 (docs say paginated newest-first, stops at cutoff). Needs investigation — either the API changed, pagination stops early, or the cutoff logic was modified. Does not affect venue data (news isn't merged into venues). A drop like this is now rejected, so compare a run with this in mind before using `--accept-drop whiteguide-news`.

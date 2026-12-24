@@ -3,14 +3,18 @@
 import { createHash } from "crypto";
 import * as cheerio from "cheerio";
 import { fetchWithRetry, sleep } from "../utils/fetch.js";
-import { saveArticles } from "../utils/save.js";
+import { byUrl, fillFromPrevious } from "../utils/previous.js";
 import { normalizeAddress, normalizeVenueName, normalizeCity } from "../utils/normalize.js";
 import type { Article, VenueType } from "../types.js";
+import type { Collector } from "./types.js";
 
 // ─── API Config ─────────────────────────────────────────────────
 
 const API_URL = "https://admin.whiteguide.com/api/search/detailed";
 const NEWS_URL = "https://whiteguide.com/se/sv/news";
+
+/** One response holds every venue of a type, so allow more than a page */
+const API_TIMEOUT_MS = 120000;
 
 const RELEASE_IDS = [93, 59, 60, 58, 98, 181];
 const SWEDEN_CHANNEL_ID = 3;
@@ -85,6 +89,8 @@ function stripHtml(html: string): string {
 
 const ENRICH_BATCH_SIZE = 25;
 const ENRICH_DELAY_MS = 500;
+/** Stop reading review pages after this many failures in a row */
+const MAX_FAILURES_IN_ROW = 5;
 
 async function fetchReviewText(url: string): Promise<string> {
   const res = await fetchWithRetry(url);
@@ -109,9 +115,13 @@ async function fetchVenueType(venueType: VenueType): Promise<Article[]> {
   console.log(`  Fetching ${venueType}s...`);
   const res = await fetchWithRetry(url, {
     headers: { Accept: "application/json" },
+    timeout: API_TIMEOUT_MS,
   });
 
   const data: Record<string, unknown>[] = await res.json();
+  if (!Array.isArray(data)) {
+    throw new Error(`Unexpected White Guide response for ${venueType}s`);
+  }
   console.log(`    ${data.length} results`);
 
   const articles: Article[] = [];
@@ -123,7 +133,9 @@ async function fetchVenueType(venueType: VenueType): Promise<Article[]> {
     seen.add(placeId);
 
     const address = (item.address as string) ?? "";
-    const scores = (item.detailed as Record<string, unknown>)?.scores_totals as Record<string, number> | undefined;
+    const scores = (item.detailed as Record<string, unknown>)?.scores_totals as
+      | Record<string, number>
+      | undefined;
     const tags = (item.detailed as Record<string, unknown>)?.tag_names as string[] | undefined;
     const lat = (item.detailed as Record<string, unknown>)?.lat as number | null;
     const lng = (item.detailed as Record<string, unknown>)?.lng as number | null;
@@ -165,7 +177,7 @@ async function fetchVenueType(venueType: VenueType): Promise<Article[]> {
   return articles;
 }
 
-export async function collectWhiteGuideEntries(): Promise<Article[]> {
+export const collectWhiteGuideEntries: Collector = async ({ previous, force }) => {
   console.log("=== White Guide — Guide Entries ===\n");
 
   const allArticles: Article[] = [];
@@ -183,45 +195,44 @@ export async function collectWhiteGuideEntries(): Promise<Article[]> {
     if (count > 0) console.log(`    ${vt}: ${count}`);
   }
 
-  // ─── Enrich with review text from venue pages ─────────────────
-  console.log(`\n  Enriching with review text...`);
-  let enriched = 0;
-  let empty = 0;
-  let errors = 0;
+  // ─── Add review text from venue pages ─────────────────────────
+  // Neither the app nor the score uses the text, so read each page only once
+  const known = byUrl(previous);
+  const articles = allArticles.map((a) => (force ? a : fillFromPrevious(a, known.get(a.url))));
+  const toRead = articles.filter((a) => !a.enrichedAt);
+  console.log(`\n  Reading review text for ${toRead.length} entries...`);
 
-  for (let i = 0; i < allArticles.length; i++) {
-    const article = allArticles[i];
+  let failed = 0;
+  let failuresInRow = 0;
+  for (const [i, article] of toRead.entries()) {
     try {
       const text = await fetchReviewText(article.url);
-      if (text && text.length > 20) {
-        article.bodyText = text;
-        article.enrichedAt = new Date().toISOString();
-        enriched++;
-      } else {
-        empty++;
-      }
+      if (text.length > 20) article.bodyText = text;
+      // Also set when there is no text, so the page isn't read every run
+      article.enrichedAt = now();
+      failuresInRow = 0;
     } catch {
-      errors++;
+      failed++;
+      if (++failuresInRow >= MAX_FAILURES_IN_ROW) break;
     }
 
     if ((i + 1) % ENRICH_BATCH_SIZE === 0) {
-      console.log(`    [${i + 1}/${allArticles.length}] enriched: ${enriched}, empty: ${empty}, errors: ${errors}`);
-      saveArticles("whiteguide-review.json", allArticles);
+      console.log(`    [${i + 1}/${toRead.length}] failed: ${failed}`);
     }
-
     await sleep(ENRICH_DELAY_MS);
   }
 
-  console.log(`\n  Review text: ${enriched} enriched, ${empty} empty, ${errors} errors`);
-
-  saveArticles("whiteguide-review.json", allArticles);
-  return allArticles;
-}
+  return {
+    articles: articles.map((a) => fillFromPrevious(a, known.get(a.url))),
+    warnings: failed > 0 ? [`review text could not be read (${failed} failures)`] : [],
+  };
+};
 
 // ─── News (paginated API) ───────────────────────────────────────
 
 const NEWS_API_URL = "https://admin.whiteguide.com/api/articles";
 const NEWS_PAGE_SIZE = 50;
+const NEWS_MAX_PAGES = 200;
 const NEWS_CUTOFF_DATE = "2025-01-01T00:00:00.000Z";
 
 /** Build URL for a page of news articles */
@@ -272,14 +283,13 @@ function extractLastPage(links: Record<string, string>): number | null {
   return match ? parseInt(match[1] ?? match[2], 10) : null;
 }
 
-export async function collectWhiteGuideNews(): Promise<Article[]> {
+export const collectWhiteGuideNews: Collector = async () => {
   console.log("\n=== White Guide — News ===\n");
 
   const allArticles: Article[] = [];
-  let page = 1;
   let totalPages: number | null = null;
 
-  while (true) {
+  for (let page = 1; page <= NEWS_MAX_PAGES; page++) {
     const url = newsPageUrl(page);
     console.log(`  Fetching page ${page}${totalPages ? `/${totalPages}` : ""}...`);
 
@@ -318,14 +328,8 @@ export async function collectWhiteGuideNews(): Promise<Article[]> {
 
     // Stop if no more pages
     if (!json.links?.next || (totalPages && page >= totalPages)) break;
-    page++;
   }
 
   console.log(`\n  Total news articles: ${allArticles.length}`);
-  if (allArticles.length > 0) {
-    saveArticles("whiteguide-news.json", allArticles);
-  }
-
-  return allArticles;
-}
-
+  return { articles: allArticles };
+};

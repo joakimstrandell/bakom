@@ -3,9 +3,9 @@
 import { createHash } from "crypto";
 import * as cheerio from "cheerio";
 import { fetchWithRetry, sleep } from "../utils/fetch.js";
-import { saveArticles, loadArticles } from "../utils/save.js";
-import { normalizeVenueName, normalizePriceRange } from "../utils/normalize.js";
+import { normalizeVenueName } from "../utils/normalize.js";
 import type { Article } from "../types.js";
+import type { Collector } from "./types.js";
 
 // ─── Config ─────────────────────────────────────────────────────
 
@@ -15,10 +15,7 @@ const CUTOFF_DATE = "2025-01-01T00:00:00.000Z";
 // ─── Helpers ────────────────────────────────────────────────────
 
 function articleId(url: string): string {
-  return createHash("sha256")
-    .update(`dn-review:${url}`)
-    .digest("hex")
-    .slice(0, 16);
+  return createHash("sha256").update(`dn-review:${url}`).digest("hex").slice(0, 16);
 }
 
 function now(): string {
@@ -55,33 +52,12 @@ function extractRestaurantName(title: string): string | null {
   return name;
 }
 
-/** Strip HTML and decode entities */
-function stripHtml(html: string): string {
-  return html
-    .replace(/<[^>]*>/g, "")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/&auml;/g, "ä")
-    .replace(/&ouml;/g, "ö")
-    .replace(/&aring;/g, "å")
-    .replace(/&Auml;/g, "Ä")
-    .replace(/&Ouml;/g, "Ö")
-    .replace(/&Aring;/g, "Å")
-    .replace(/&ndash;/g, "–")
-    .replace(/&nbsp;/g, " ")
-    .replace(/\r\n/g, "\n")
-    .replace(/\n{3,}/g, "\n\n")
-    .trim();
-}
-
 // ─── RSS Discovery ──────────────────────────────────────────────
 
 interface RssItem {
   url: string;
   title: string;
-  pubDate: string;
-  description: string;
+  publishedAt: string;
 }
 
 async function fetchRssArticles(): Promise<RssItem[]> {
@@ -96,12 +72,16 @@ async function fetchRssArticles(): Promise<RssItem[]> {
     const url = $(el).find("link").text().trim();
     const title = $(el).find("title").text().trim();
     const pubDate = $(el).find("pubDate").text().trim();
-    const description = $(el).find("description").text().trim();
+    // RSS date format: "Fri, 13 Mar 2026 15:15:17 +0100"
+    const date = new Date(pubDate);
 
-    if (url && url.includes("/kultur/")) {
-      items.push({ url, title, pubDate, description });
+    if (url.includes("/kultur/") && !isNaN(date.getTime())) {
+      items.push({ url, title, publishedAt: date.toISOString() });
     }
   });
+
+  // The feed always lists recent articles, so none means that we can't read it
+  if (items.length === 0) throw new Error("The DN feed had no articles");
 
   console.log(`  RSS: ${items.length} articles`);
   return items;
@@ -109,99 +89,70 @@ async function fetchRssArticles(): Promise<RssItem[]> {
 
 // ─── Public Metadata Scraping ───────────────────────────────────
 
-async function scrapePublicMetadata(url: string): Promise<Partial<Article>> {
+/** Title and date only. DN's text is copyrighted and mostly paywalled, and
+ *  neither the app nor the score uses it, so it isn't stored. */
+async function scrapePublicMetadata(url: string): Promise<{ title: string; publishedAt: string }> {
   const res = await fetchWithRetry(url);
   const html = await res.text();
   const $ = cheerio.load(html);
 
-  const ogTitle =
-    $('meta[property="og:title"]').attr("content") || "";
-  const publishedAt =
-    $('meta[property="article:published_time"]').attr("content") || "";
-  const description =
-    $('meta[property="og:description"]').attr("content") || "";
+  const ogTitle = $('meta[property="og:title"]').attr("content") || "";
+  const publishedAt = $('meta[property="article:published_time"]').attr("content") || "";
 
-  return {
-    title: ogTitle,
-    publishedAt,
-    bodyText: stripHtml(description), // Just the ingress without login
-  };
+  return { title: ogTitle, publishedAt };
 }
 
 // ─── Main Collector ─────────────────────────────────────────────
 
-export async function collectDnReviews(): Promise<Article[]> {
+export const collectDnReviews: Collector = async ({ previous }) => {
   console.log("\n=== DN Krogkommissionen ===\n");
+  console.log(`  Existing: ${previous.length} articles`);
 
-  // Load existing to avoid re-scraping
-  const existing = loadArticles<Article[]>("dn-review.json") ?? [];
-  const existingUrls = new Set(existing.map((a) => a.url));
-
-  if (existing.length > 0) {
-    console.log(`  Existing: ${existing.length} articles`);
-  }
-
-  // Discover articles via RSS
-  const rssItems = await fetchRssArticles();
-
-  // Filter to new articles within date range
-  const newItems = rssItems.filter((item) => {
-    if (existingUrls.has(item.url)) return false;
-    // Parse RSS date format: "Fri, 13 Mar 2026 15:15:17 +0100"
-    const date = new Date(item.pubDate);
-    if (date.toISOString() < CUTOFF_DATE) return false;
-    return true;
-  });
-
+  const knownUrls = new Set(previous.map((a) => a.url));
+  const newItems = (await fetchRssArticles()).filter(
+    (item) => !knownUrls.has(item.url) && item.publishedAt >= CUTOFF_DATE
+  );
   console.log(`  New articles: ${newItems.length}`);
 
-  if (newItems.length === 0) {
-    console.log("  Nothing new to scrape.");
-    return existing;
-  }
+  const articles: Article[] = [...previous];
+  const warnings: string[] = [];
 
-  const articles: Article[] = [...existing];
-  let reviewCount = 0;
-  let listingCount = 0;
-
-  for (let i = 0; i < newItems.length; i++) {
-    const item = newItems[i];
+  for (const [i, item] of newItems.entries()) {
     const restaurantName = extractRestaurantName(item.title);
-    const isReview = restaurantName !== null;
-    const contentType = isReview ? "review" : "listing";
+    console.log(`  [${i + 1}/${newItems.length}] ${item.title.slice(0, 60)}`);
+    if (!restaurantName) {
+      console.log(`    → listing (multi-venue / editorial)`);
+    }
 
-    console.log(
-      `  [${i + 1}/${newItems.length}] ${item.title.slice(0, 60)}`,
-    );
-    if (!isReview) console.log(`    → listing (multi-venue / editorial)`);
-
-    // Scrape public metadata
-    const meta = await scrapePublicMetadata(item.url);
+    // The feed already has a title and a date, so a failed page is no loss
+    const meta = await scrapePublicMetadata(item.url).catch((err) => {
+      warnings.push(`used feed data only: ${err.message}`);
+      return null;
+    });
 
     articles.push({
       id: articleId(item.url),
       sourceId: "dn-review",
       url: item.url,
-      title: meta.title || item.title,
-      publishedAt: meta.publishedAt || new Date(item.pubDate).toISOString(),
-      contentType,
-      bodyText: meta.bodyText || stripHtml(item.description),
+      title: meta?.title || item.title,
+      publishedAt: meta?.publishedAt || item.publishedAt,
+      contentType: restaurantName ? "review" : "listing",
+      bodyText: "",
       venueName: restaurantName ? normalizeVenueName(restaurantName) : "",
-      // These fields require Chrome MCP enrichment (paywall content):
+      // Behind the paywall, added by /enrich-quotes --source dn:
       // score, venueAddress, venueCity, priceRange, subArticles
       collectedAt: now(),
     });
 
-    if (isReview) reviewCount++;
-    else listingCount++;
-
     await sleep(1500);
   }
 
-  saveArticles("dn-review.json", articles);
-  console.log(`\n  Total DN articles: ${articles.length}`);
-  console.log(`    Reviews: ${reviewCount} new (${articles.filter((a) => a.contentType === "review").length} total)`);
-  console.log(`    Listings: ${listingCount} new (${articles.filter((a) => a.contentType === "listing").length} total)`);
+  const waiting = articles.filter((a) => !a.enrichedAt).length;
+  if (waiting > 0) {
+    warnings.push(
+      `${waiting} articles have no score yet, run /enrich-quotes --source dn while logged in`
+    );
+  }
 
-  return articles;
-}
+  return { articles, warnings };
+};

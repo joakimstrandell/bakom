@@ -1,15 +1,15 @@
 ---
 name: enrich-quotes
 description: |
-  Enrich venue articles with editorial quotes/bodyText using Chrome MCP.
-  Scrapes review text from White Guide, DN, SvD, and DI detail pages.
+  Add DN scores and addresses from behind the login using Chrome MCP.
+  Can also scrape review text from White Guide, SvD and DI, which nothing uses today.
   Usage: /enrich-quotes [--source whiteguide|dn|svd|di] [--limit N]
-  Defaults to all sources if no --source given. Limit defaults to all.
+  Defaults to dn if no --source given. Limit defaults to all.
 ---
 
 # Enrich Quotes
 
-Enrich existing article data files with editorial bodyText from source websites using Chrome MCP.
+Enrich existing article data files from source websites using Chrome MCP. Only DN is part of a normal pipeline run. The app and the score don't use bodyText, so run the other sources only when asked to.
 
 ## Prerequisites
 
@@ -24,7 +24,7 @@ This skill reads existing article JSON files, finds entries with empty `bodyText
 ## Arguments
 
 Parse from the user's `/enrich-quotes` invocation:
-- `--source <name>`: One of `whiteguide`, `dn`, `svd`, `di`. If omitted, run all.
+- `--source <name>`: One of `whiteguide`, `dn`, `svd`, `di`. If omitted, run `dn`.
 - `--limit <N>`: Max venues to enrich per source. If omitted, enrich all.
 
 ## Step 1: Get Chrome Tab
@@ -91,24 +91,18 @@ If fetch+DOMParser returns empty reviews, fall back to navigating to each page i
 
 DN articles are at `https://www.dn.se/kultur/{slug}/`. User must be logged in.
 
-**Strategy**: Navigate to each article URL, wait for content to load, extract article paragraphs.
+DN reviews need their score and address, which are behind the login. **Never save DN's article text**, not even an excerpt: it is copyrighted and nothing uses it. Leave `bodyText` as it is.
 
-For each article without bodyText (or with only the short og:description):
+For each article without `enrichedAt`:
 
-1. Navigate to the article URL
-2. Wait 2-3 seconds for load
-3. Extract text:
-
-```javascript
-const paragraphs = [...document.querySelectorAll('article p, .article__body p, [class*="article"] p')];
-const text = paragraphs
-  .map(p => p.textContent.trim())
-  .filter(t => t.length > 20 && !t.includes('En utskrift från') && !t.includes('Artikelns ursprungsadress'))
-  .join('\n\n');
-text;
-```
-
-4. Save the extracted text as `bodyText`
+1. Fetch the page from the dn.se tab (same-origin `fetch()` uses the login) and parse it with `DOMParser`
+2. If the page has a login or subscribe prompt instead of the article, stop and ask the user to log in
+3. Read these facts from the page and save them on the article:
+   - `score`: the rating ("Betyg"), 0-5
+   - `venueAddress` and `venueCity`
+   - `priceRange`: `budget`, `mellan` or `lyx`
+4. If the article covers two or more venues, set `contentType` to `listing` and save `subArticles` instead, each with `venueName`, `venueAddress`, `venueCity`, `score` and `priceRange`, without `bodyText`
+5. Set `enrichedAt`, also when the article has no score, so that it isn't read again
 
 ### SvD Krogguiden (`svd-review.json`)
 
@@ -173,7 +167,8 @@ For large sets, use `--limit N` to do a subset first.
 
 ## Important
 
-- Always preserve existing article data — only add/update `bodyText` and `enrichedAt`
+- Never store DN article text. For the other sources, only add/update `bodyText` and `enrichedAt`
+- Always preserve existing article data
 - Never overwrite non-empty `bodyText` with empty text
 - Skip articles with no URL
 - Rate limit: wait 1-2 seconds between page navigations

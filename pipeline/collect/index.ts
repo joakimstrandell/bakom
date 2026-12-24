@@ -1,5 +1,6 @@
 /** Collect CLI entry point. @see docs/pipeline.md */
 
+import { parseArgs as parseNodeArgs } from "util";
 import { collectWhiteGuideEntries, collectWhiteGuideNews } from "./whiteguide.js";
 import { collectDnReviews } from "./dn.js";
 import { collectSvdReviews } from "./svd.js";
@@ -9,7 +10,9 @@ import { collectKrogguiden } from "./krogguiden.js";
 import { collectFalstaff } from "./falstaff.js";
 import { collectThatsup } from "./thatsup.js";
 import { getSources, getSourceIds } from "../sources/registry.js";
-import { loadArticles, saveArticles } from "../utils/save.js";
+import { loadArticles, loadData, saveArticles, saveData } from "../utils/save.js";
+import { formatReport, runCollectors, type CollectReport } from "./run.js";
+import type { Collector } from "./types.js";
 import {
   normalizeAddress,
   normalizeVenueName,
@@ -21,19 +24,29 @@ import type { Article, SubArticle } from "../types.js";
 
 // ─── Source collector registry ──────────────────────────────────
 
-type Collector = (options: { force?: boolean }) => Promise<unknown>;
-
 const COLLECTORS: Record<string, Collector> = {
-  "whiteguide-review": async () => collectWhiteGuideEntries(),
-  "whiteguide-news": async () => collectWhiteGuideNews(),
-  "dn-review": async () => collectDnReviews(),
-  "svd-review": async () => collectSvdReviews(),
-  michelin: async () => collectMichelin(),
-  di: async () => collectDi(),
-  krogguiden: async ({ force }) => collectKrogguiden({ force }),
-  falstaff: async () => collectFalstaff(),
-  thatsup: async () => collectThatsup(),
+  "whiteguide-review": collectWhiteGuideEntries,
+  "whiteguide-news": collectWhiteGuideNews,
+  "dn-review": collectDnReviews,
+  "svd-review": collectSvdReviews,
+  michelin: collectMichelin,
+  di: collectDi,
+  krogguiden: collectKrogguiden,
+  falstaff: collectFalstaff,
+  thatsup: collectThatsup,
 };
+
+const REPORT_FILE = "collect-report.json";
+
+/** The report is only history, so a damaged one must not stop the run */
+function loadPreviousReport(): CollectReport | null {
+  try {
+    return loadData<CollectReport>(REPORT_FILE);
+  } catch (err) {
+    console.log(`  Ignoring unreadable ${REPORT_FILE}: ${err}`);
+    return null;
+  }
+}
 
 // ─── Re-normalize existing data ─────────────────────────────────
 
@@ -51,108 +64,102 @@ function normalizeArticle(a: Article): Article {
       .map((sub: SubArticle) => ({
         ...sub,
         venueName: normalizeVenueName(sub.venueName),
-        venueAddress: sub.venueAddress
-          ? normalizeAddress(sub.venueAddress)
-          : undefined,
-        venueCity: sub.venueCity
-          ? normalizeCity(sub.venueCity)
-          : undefined,
-        priceRange: sub.priceRange
-          ? normalizePriceRange(sub.priceRange)
-          : undefined,
+        venueAddress: sub.venueAddress ? normalizeAddress(sub.venueAddress) : undefined,
+        venueCity: sub.venueCity ? normalizeCity(sub.venueCity) : undefined,
+        priceRange: sub.priceRange ? normalizePriceRange(sub.priceRange) : undefined,
       }));
   }
 
   return a;
 }
 
-/** Data files that contain articles */
-const DATA_FILES = [
-  "svd-review.json",
-  "dn-review.json",
-  "whiteguide-review.json",
-  "whiteguide-news.json",
-  "michelin.json",
-  "di.json",
-  "krogguiden.json",
-  "falstaff.json",
-  "thatsup.json",
-];
-
-async function runNormalize() {
-  console.log("pipeline: re-normalizing existing data...\n");
-
-  for (const file of DATA_FILES) {
-    const articles = loadArticles<Article[]>(file);
-    if (!articles || articles.length === 0) {
-      console.log(`  ${file}: no data, skipping`);
-      continue;
-    }
-
-    let changes = 0;
-    for (const a of articles) {
-      const before = JSON.stringify(a);
-      normalizeArticle(a);
-      if (JSON.stringify(a) !== before) changes++;
-    }
-
-    if (changes > 0) {
-      saveArticles(file, articles);
-      console.log(`  ${file}: normalized ${changes}/${articles.length} articles`);
-    } else {
-      console.log(`  ${file}: ${articles.length} articles, no changes needed`);
-    }
+function renormalize(id: string): void {
+  const file = `${id}.json`;
+  const articles = loadArticles<Article[]>(file);
+  if (!articles?.length) {
+    console.log(`  ${file}: no data, skipping`);
+    return;
   }
 
-  console.log("\nNormalization complete.");
+  let changes = 0;
+  for (const a of articles) {
+    const before = JSON.stringify(a);
+    normalizeArticle(a);
+    if (JSON.stringify(a) !== before) changes++;
+  }
+
+  if (changes > 0) {
+    saveArticles(file, articles);
+    console.log(`  ${file}: normalized ${changes}/${articles.length} articles`);
+  } else {
+    console.log(`  ${file}: ${articles.length} articles, no changes needed`);
+  }
+}
+
+/** Apply the current normalizers to sources that weren't updated too */
+function renormalizeAll(): void {
+  console.log("pipeline: re-normalizing existing data...\n");
+  for (const id of Object.keys(COLLECTORS)) {
+    try {
+      renormalize(id);
+    } catch (err) {
+      console.log(`  ${id}.json: could not normalize: ${err}`);
+    }
+  }
+  console.log("");
 }
 
 // ─── CLI ────────────────────────────────────────────────────────
 
-function parseArgs(): { source?: string; force: boolean; skipNormalize: boolean } {
-  const args = process.argv.slice(2);
-  const sourceIdx = args.indexOf("--source");
-  const source = sourceIdx !== -1 ? args[sourceIdx + 1] : undefined;
-  const force = args.includes("--force");
-  const skipNormalize = args.includes("--skip-normalize");
-  return { source, force, skipNormalize };
+function parseArgs() {
+  const { values } = parseNodeArgs({
+    options: {
+      source: { type: "string" },
+      force: { type: "boolean", default: false },
+      "skip-normalize": { type: "boolean", default: false },
+      "accept-drop": { type: "string", multiple: true, default: [] },
+    },
+  });
+  const validIds = getSourceIds();
+  for (const id of [values.source, ...values["accept-drop"]]) {
+    if (id !== undefined && !validIds.includes(id)) {
+      throw new Error(`Unknown source "${id}". Valid: ${validIds.join(", ")}`);
+    }
+  }
+  return values;
 }
 
 async function main() {
-  const { source, force, skipNormalize } = parseArgs();
-  const validIds = getSourceIds();
+  const args = parseArgs();
+  const sourceIds = args.source ? [args.source] : getSources().map((s) => s.id);
 
-  if (source && !validIds.includes(source)) {
-    console.error(`Unknown source "${source}". Valid: ${validIds.join(", ")}`);
-    process.exit(1);
-  }
+  console.log(`pipeline: collecting ${sourceIds.length} source(s)...\n`);
 
-  const toRun = source ? [source] : getSources().map((s) => s.id);
+  const report = await runCollectors({
+    sourceIds,
+    collectors: COLLECTORS,
+    force: args.force,
+    acceptDrop: args["accept-drop"],
+    previousReport: loadPreviousReport(),
+    load: (id) => loadArticles<Article[]>(`${id}.json`),
+    save: (id, articles) => saveArticles(`${id}.json`, articles),
+    normalize: args["skip-normalize"] ? undefined : normalizeArticle,
+  });
 
-  console.log(`pipeline: collecting ${toRun.length} source(s)...\n`);
+  if (!args["skip-normalize"]) renormalizeAll();
+  saveData(REPORT_FILE, report);
 
-  for (const id of toRun) {
-    const collector = COLLECTORS[id];
-    if (!collector) {
-      console.log(`  No collector for "${id}", skipping`);
-      continue;
-    }
+  const ran = report.sources.filter((s) => sourceIds.includes(s.id));
+  console.log(`\n${formatReport(ran)}`);
 
-    const start = Date.now();
-    await collector({ force });
-    const elapsed = ((Date.now() - start) / 1000).toFixed(1);
-    console.log(`\n--- ${id} done (${elapsed}s) ---\n`);
-  }
-
-  // Normalize all data after collection (default behavior)
-  if (!skipNormalize) {
-    await runNormalize();
-  }
-
-  console.log("Collection complete.");
+  // The run is complete and the data is usable either way. The exit code tells
+  // a scheduler that someone should look at the report. Exit now, because a
+  // collector that hit its time limit may still be waiting on something.
+  const needsAttention = ran.some((s) => s.status === "failed" || s.status === "rejected");
+  process.exit(needsAttention ? 1 : 0);
 }
 
 main().catch((err) => {
   console.error("Fatal error:", err);
-  process.exit(1);
+  process.exit(2);
 });

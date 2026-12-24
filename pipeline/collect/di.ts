@@ -2,7 +2,7 @@
 
 import { createHash } from "crypto";
 import { fetchWithRetry } from "../utils/fetch.js";
-import { saveArticles, loadArticles } from "../utils/save.js";
+import { byUrl, fillFromPrevious } from "../utils/previous.js";
 import {
   normalizeVenueName,
   normalizeAddress,
@@ -10,6 +10,7 @@ import {
   normalizePriceRange,
 } from "../utils/normalize.js";
 import type { Article, DimensionalScores } from "../types.js";
+import type { Collector } from "./types.js";
 
 // ─── Config ─────────────────────────────────────────────────────
 
@@ -40,10 +41,7 @@ interface DiEntry {
 }
 
 /** Parse the DI API cols/rows format into structured entries. */
-function parseResponse(data: {
-  cols: string[];
-  rows: (string | null)[][];
-}): DiEntry[] {
+function parseResponse(data: { cols: string[]; rows: (string | null)[][] }): DiEntry[] {
   const { cols, rows } = data;
 
   // Build column index map
@@ -81,11 +79,8 @@ function parseResponse(data: {
 
     // Prefer retest URL/date, fallback to original
     const url =
-      row[colIndex["Länk test-artikel omtest"]] ||
-      row[colIndex["Länk test-artikel"]] ||
-      "";
-    const publishedAt =
-      row[colIndex["Datum omtest"]] || row[colIndex["Datum"]] || "";
+      row[colIndex["Länk test-artikel omtest"]] || row[colIndex["Länk test-artikel"]] || "";
+    const publishedAt = row[colIndex["Datum omtest"]] || row[colIndex["Datum"]] || "";
 
     entries.push({
       name,
@@ -110,10 +105,7 @@ function parseResponse(data: {
 
 function makeId(url: string, name: string): string {
   const input = url || `${SOURCE_ID}:${name}`;
-  return createHash("sha256")
-    .update(`${SOURCE_ID}:${input}`)
-    .digest("hex")
-    .slice(0, 12);
+  return createHash("sha256").update(`${SOURCE_ID}:${input}`).digest("hex").slice(0, 12);
 }
 
 /** Normalize sub-scores to 0-10 scale. */
@@ -124,12 +116,10 @@ function buildSubScores(entry: DiEntry): DimensionalScores {
     scores.food = Math.round((entry.foodScore / MAX_FOOD) * 10 * 10) / 10;
   }
   if (entry.environmentScore > 0) {
-    scores.ambiance =
-      Math.round((entry.environmentScore / MAX_ENVIRONMENT) * 10 * 10) / 10;
+    scores.ambiance = Math.round((entry.environmentScore / MAX_ENVIRONMENT) * 10 * 10) / 10;
   }
   if (entry.serviceScore > 0) {
-    scores.service =
-      Math.round((entry.serviceScore / MAX_SERVICE) * 10 * 10) / 10;
+    scores.service = Math.round((entry.serviceScore / MAX_SERVICE) * 10 * 10) / 10;
   }
 
   return scores;
@@ -153,8 +143,7 @@ function entryToArticle(entry: DiEntry): Article {
     venueCity: normalizeCity(entry.city),
 
     score: entry.totalScore,
-    explicitSubScores:
-      Object.keys(subScores).length > 0 ? subScores : undefined,
+    explicitSubScores: Object.keys(subScores).length > 0 ? subScores : undefined,
 
     priceRange: normalizePriceRange(entry.priceClass),
     lat: entry.lat,
@@ -166,7 +155,7 @@ function entryToArticle(entry: DiEntry): Article {
 
 // ─── Main collector ────────────────────────────────────────────
 
-export async function collectDi(): Promise<Article[]> {
+export const collectDi: Collector = async ({ previous }) => {
   console.log("=== DI Weekend ===\n");
 
   console.log("  Fetching API...");
@@ -180,30 +169,13 @@ export async function collectDi(): Promise<Article[]> {
   const entries = parseResponse(data);
   console.log(`  Parsed ${entries.length} restaurants`);
 
-  // Load existing articles and preserve enriched fields (bodyText/enrichedAt)
-  // DI's API is a full snapshot, but /enrich-quotes --source di adds bodyText
-  // via Chrome MCP later — without this merge, those values would be wiped on
-  // every re-run.
-  const existing = loadArticles<Article[]>("di.json") ?? [];
-  const existingByUrl = new Map(existing.map((a) => [a.url, a]));
-
-  let carried = 0;
+  // The API is a full snapshot, but it has no article text. Keep the text that
+  // was added by hand earlier.
+  const known = byUrl(previous);
   const articles = entries.map((entry) => {
     const fresh = entryToArticle(entry);
-    const prev = existingByUrl.get(fresh.url);
-    if (prev?.bodyText) {
-      fresh.bodyText = prev.bodyText;
-      if (prev.enrichedAt) fresh.enrichedAt = prev.enrichedAt;
-      carried++;
-    }
-    return fresh;
+    return fillFromPrevious(fresh, known.get(fresh.url));
   });
-
-  if (carried > 0) {
-    console.log(
-      `  Preserved bodyText on ${carried}/${articles.length} existing articles`,
-    );
-  }
 
   // Stats
   const cities: Record<string, number> = {};
@@ -213,14 +185,12 @@ export async function collectDi(): Promise<Article[]> {
   }
 
   const scores = entries.map((e) => e.totalScore);
-  console.log(
-    `  Score range: ${Math.min(...scores)}–${Math.max(...scores)} / 25`,
-  );
+  console.log(`  Score range: ${Math.min(...scores)}–${Math.max(...scores)} / 25`);
   console.log(
     `  Cities: ${Object.entries(cities)
       .sort((a, b) => b[1] - a[1])
       .map(([c, n]) => `${c} (${n})`)
-      .join(", ")}`,
+      .join(", ")}`
   );
 
   // Price breakdown
@@ -233,10 +203,8 @@ export async function collectDi(): Promise<Article[]> {
     `  Prices: ${Object.entries(prices)
       .sort((a, b) => b[1] - a[1])
       .map(([p, n]) => `${p} (${n})`)
-      .join(", ")}`,
+      .join(", ")}`
   );
 
-  saveArticles("di.json", articles);
-
-  return articles;
-}
+  return { articles };
+};

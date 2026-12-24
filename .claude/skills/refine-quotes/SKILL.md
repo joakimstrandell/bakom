@@ -2,6 +2,7 @@
 name: refine-quotes
 description: |
   Extract short editorial quotes from venue bodyText using Claude as the LLM.
+  Not part of a normal pipeline run, because the app doesn't show quotes.
   Reads venues-refined.json, processes quotes inline or via parallel sub-agents, writes back with excerpts.
   Usage: /refine-quotes [--limit N] [--force]
   Defaults to all venues if no --limit given. --force re-extracts existing excerpts.

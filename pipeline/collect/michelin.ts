@@ -3,9 +3,10 @@
 import { createHash } from "crypto";
 import * as cheerio from "cheerio";
 import { fetchWithRetry, sleep } from "../utils/fetch.js";
-import { saveArticles, loadArticles } from "../utils/save.js";
+import { byUrl, fillFromPrevious } from "../utils/previous.js";
 import { normalizeVenueName, normalizeCity } from "../utils/normalize.js";
 import type { Article, VenueType } from "../types.js";
+import type { Collector } from "./types.js";
 
 // ─── Config ─────────────────────────────────────────────────────
 
@@ -13,6 +14,9 @@ const MICHELIN_BASE = "https://guide.michelin.com";
 const RESTAURANTS_URL = `${MICHELIN_BASE}/se/en/selection/sweden/restaurants`;
 const HOTELS_URL = `${MICHELIN_BASE}/se/en/hotels-stays/sweden`;
 const HOTELS_PARAMS = "?nA=1&nC=0&nR=1";
+const MAX_PAGES = 50;
+/** Stop reading detail pages after this many failures in a row */
+const MAX_FAILURES_IN_ROW = 5;
 
 // ─── Types ──────────────────────────────────────────────────────
 
@@ -44,10 +48,7 @@ interface MichelinEntry {
 // ─── Helpers ────────────────────────────────────────────────────
 
 function articleId(url: string): string {
-  return createHash("sha256")
-    .update(`michelin:${url}`)
-    .digest("hex")
-    .slice(0, 16);
+  return createHash("sha256").update(`michelin:${url}`).digest("hex").slice(0, 16);
 }
 
 function now(): string {
@@ -78,7 +79,7 @@ function distinctionToScore(d: MichelinDistinction): number {
 function parseRestaurantDistinction(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   $card: cheerio.Cheerio<any>,
-  $: cheerio.CheerioAPI,
+  $: cheerio.CheerioAPI
 ): MichelinDistinction {
   const imgs = $card.find("img");
   let starCount = 0;
@@ -104,7 +105,7 @@ function parseRestaurantDistinction(
 function parseHotelDistinction(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   $card: cheerio.Cheerio<any>,
-  $: cheerio.CheerioAPI,
+  $: cheerio.CheerioAPI
 ): MichelinDistinction {
   const imgs = $card.find("img");
   let keyCount = 0;
@@ -157,10 +158,7 @@ function cleanMichelinAddress(raw: string, city: string): string {
 
   // Strip trailing city name (already captured in venueCity)
   if (city) {
-    const cityPattern = new RegExp(
-      `,\\s*${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`,
-      "i",
-    );
+    const cityPattern = new RegExp(`,\\s*${city.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`, "i");
     addr = addr.replace(cityPattern, "").trim();
   }
 
@@ -177,9 +175,7 @@ function mapMichelinPrice(euroSymbols: string): string {
 
 // ─── Restaurant Listing Scraper ─────────────────────────────────
 
-async function scrapeRestaurantPage(
-  url: string,
-): Promise<MichelinEntry[] | null> {
+async function scrapeRestaurantPage(url: string): Promise<MichelinEntry[] | null> {
   const res = await fetchWithRetry(url, { allowStatus: [404] });
 
   if (res.status === 404) return null;
@@ -250,12 +246,7 @@ async function scrapeHotelPage(url: string): Promise<MichelinEntry[]> {
     // Hotels use data attributes for city and coordinates
     const city =
       ($card.attr("data-dtm-city") as string) ||
-      $card
-        .find(".card__menu-footer--location")
-        .text()
-        .trim()
-        .split(",")[0]
-        ?.trim() ||
+      $card.find(".card__menu-footer--location").text().trim().split(",")[0]?.trim() ||
       "";
     const lat = parseFloat($card.attr("data-lat") || "") || undefined;
     const lng = parseFloat($card.attr("data-lng") || "") || undefined;
@@ -287,9 +278,8 @@ async function scrapeHotelPage(url: string): Promise<MichelinEntry[]> {
 
 // ─── Detail Page Enrichment ─────────────────────────────────────
 
-async function enrichFromDetailPage(
-  entry: MichelinEntry,
-): Promise<MichelinEntry> {
+/** Adds details to `entry`. Returns false if the page couldn't be read. */
+async function enrichFromDetailPage(entry: MichelinEntry): Promise<boolean> {
   try {
     const res = await fetchWithRetry(entry.url);
     const html = await res.text();
@@ -316,7 +306,9 @@ async function enrichFromDetailPage(
     });
 
     // Extract editorial description text
-    const descEl = $(".restaurant-details__description, .data-sheet__description, .restaurant-details__heading--text");
+    const descEl = $(
+      ".restaurant-details__description, .data-sheet__description, .restaurant-details__heading--text"
+    );
     if (descEl.length) {
       const desc = descEl.first().text().trim();
       if (desc.length > 20) {
@@ -336,32 +328,29 @@ async function enrichFromDetailPage(
     }
 
     if (entry.venueType === "restaurant") {
-      $(".restaurant-details__heading-price, .data-sheet__heading").each(
-        (_, el) => {
-          const text = $(el).text().trim();
-          const match = text.match(/^([€$]+)\s*[·•-]\s*(.+)$/);
-          if (match && !entry.priceRange) {
-            entry.priceRange = match[1];
-            entry.cuisine = match[2].trim();
-          }
-        },
-      );
+      $(".restaurant-details__heading-price, .data-sheet__heading").each((_, el) => {
+        const text = $(el).text().trim();
+        const match = text.match(/^([€$]+)\s*[·•-]\s*(.+)$/);
+        if (match && !entry.priceRange) {
+          entry.priceRange = match[1];
+          entry.cuisine = match[2].trim();
+        }
+      });
     }
   } catch (err) {
     console.log(`    → Failed to enrich ${entry.name}: ${err}`);
+    return false;
   }
 
-  return entry;
+  return true;
 }
 
 // ─── Convert to Article ────────────────────────────────────────
 
-function entryToArticle(entry: MichelinEntry): Article {
+function entryToArticle(entry: MichelinEntry, enriched: boolean): Article {
   const rawCity = extractCity(entry.address) || entry.city;
   const city = normalizeCity(rawCity);
-  const addr = entry.address
-    ? cleanMichelinAddress(entry.address, rawCity)
-    : undefined;
+  const addr = entry.address ? cleanMichelinAddress(entry.address, rawCity) : undefined;
 
   const article: Article = {
     id: articleId(entry.url),
@@ -382,14 +371,12 @@ function entryToArticle(entry: MichelinEntry): Article {
           .map((c) => c.trim())
           .filter(Boolean)
       : undefined,
-    priceRange: entry.priceRange
-      ? mapMichelinPrice(entry.priceRange)
-      : undefined,
+    priceRange: entry.priceRange ? mapMichelinPrice(entry.priceRange) : undefined,
     tags: [entry.distinction],
     lat: entry.lat ?? undefined,
     lng: entry.lng ?? undefined,
     collectedAt: now(),
-    enrichedAt: now(),
+    enrichedAt: enriched ? now() : undefined,
   };
 
   return article;
@@ -397,7 +384,7 @@ function entryToArticle(entry: MichelinEntry): Article {
 
 // ─── Main Collector ─────────────────────────────────────────────
 
-export async function collectMichelin(): Promise<Article[]> {
+export const collectMichelin: Collector = async ({ previous }) => {
   console.log("\n=== Guide Michelin ===\n");
 
   const allEntries: MichelinEntry[] = [];
@@ -405,15 +392,14 @@ export async function collectMichelin(): Promise<Article[]> {
 
   // ── Restaurants ──
   console.log("  Scraping restaurant listings...");
-  let page = 1;
 
-  while (true) {
-    const url =
-      page === 1 ? RESTAURANTS_URL : `${RESTAURANTS_URL}/page/${page}`;
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = page === 1 ? RESTAURANTS_URL : `${RESTAURANTS_URL}/page/${page}`;
     const pageEntries = await scrapeRestaurantPage(url);
 
     if (pageEntries === null || pageEntries.length === 0) break;
 
+    const before = allEntries.length;
     for (const entry of pageEntries) {
       if (!seenUrls.has(entry.url)) {
         seenUrls.add(entry.url);
@@ -421,10 +407,10 @@ export async function collectMichelin(): Promise<Article[]> {
       }
     }
 
-    console.log(
-      `    Page ${page}: ${pageEntries.length} restaurants (${allEntries.length} total)`,
-    );
-    page++;
+    // Past the last page, some sites repeat it instead of returning a 404
+    if (allEntries.length === before) break;
+
+    console.log(`    Page ${page}: ${pageEntries.length} restaurants (${allEntries.length} total)`);
     await sleep(1000);
   }
 
@@ -433,9 +419,7 @@ export async function collectMichelin(): Promise<Article[]> {
 
   // ── Hotels ──
   console.log("  Scraping hotel listings...");
-  const hotelEntries = await scrapeHotelPage(
-    `${HOTELS_URL}${HOTELS_PARAMS}`,
-  );
+  const hotelEntries = await scrapeHotelPage(`${HOTELS_URL}${HOTELS_PARAMS}`);
 
   for (const entry of hotelEntries) {
     if (!seenUrls.has(entry.url)) {
@@ -447,19 +431,21 @@ export async function collectMichelin(): Promise<Article[]> {
   const hotelCount = allEntries.length - restaurantCount;
   console.log(`  Found ${hotelCount} hotels\n`);
 
-  if (allEntries.length === 0) {
-    console.log("  Nothing found. Loading existing data...");
-    return loadArticles<Article[]>("michelin.json") ?? [];
-  }
-
   // ── Enrich all with detail pages ──
   console.log("  Enriching with detail pages...");
-  for (let i = 0; i < allEntries.length; i++) {
-    const entry = allEntries[i];
+  const enrichedUrls = new Set<string>();
+  let failuresInRow = 0;
+  for (const [i, entry] of allEntries.entries()) {
     console.log(
-      `  [${i + 1}/${allEntries.length}] ${entry.name} (${entry.distinction}, ${entry.venueType})`,
+      `  [${i + 1}/${allEntries.length}] ${entry.name} (${entry.distinction}, ${entry.venueType})`
     );
-    allEntries[i] = await enrichFromDetailPage(entry);
+    if (await enrichFromDetailPage(entry)) {
+      enrichedUrls.add(entry.url);
+      failuresInRow = 0;
+    } else if (++failuresInRow >= MAX_FAILURES_IN_ROW) {
+      console.log("    Too many failures in a row, leaving the rest");
+      break;
+    }
     await sleep(2000);
   }
 
@@ -475,59 +461,33 @@ export async function collectMichelin(): Promise<Article[]> {
   });
 
   if (filtered.length < beforeFilter) {
-    console.log(
-      `  Filtered ${beforeFilter - filtered.length} non-Swedish entries`,
-    );
+    console.log(`  Filtered ${beforeFilter - filtered.length} non-Swedish entries`);
   }
 
   // Convert to Articles
-  const articles = filtered.map(entryToArticle);
+  const known = byUrl(previous);
+  const articles = filtered.map((entry) =>
+    fillFromPrevious(entryToArticle(entry, enrichedUrls.has(entry.url)), known.get(entry.url))
+  );
 
   // Stats
-  const actualHotelCount = filtered.filter(
-    (e) => e.venueType === "hotel",
-  ).length;
+  const actualHotelCount = filtered.filter((e) => e.venueType === "hotel").length;
   const byDistinction = new Map<string, number>();
   for (const a of articles) {
     const d = a.tags?.[0] || "unknown";
     byDistinction.set(d, (byDistinction.get(d) ?? 0) + 1);
   }
 
-  saveArticles("michelin.json", articles);
-  console.log(`\n  Total: ${articles.length} (${restaurantCount} restaurants, ${actualHotelCount} hotels)`);
+  console.log(
+    `\n  Total: ${articles.length} (${restaurantCount} restaurants, ${actualHotelCount} hotels)`
+  );
   for (const [d, count] of byDistinction) {
     console.log(`    ${d}: ${count}`);
   }
 
-  return articles;
-}
-
-// ─── Import from Pipeline 1 ────────────────────────────────────
-
-/** Import existing Michelin data from pipeline 1's data/raw/michelin.json.
- *  Only contains restaurants (pipeline 1 didn't collect hotels). */
-export async function importFromPipeline1(
-  rawPath: string,
-): Promise<Article[]> {
-  const { readFileSync } = await import("fs");
-  const raw = JSON.parse(readFileSync(rawPath, "utf-8")) as Array<{
-    name: string;
-    address: string;
-    city: string;
-    distinction: MichelinDistinction;
-    cuisine: string;
-    priceRange: string;
-    url: string;
-  }>;
-
-  console.log(`  Importing ${raw.length} restaurants from pipeline 1...`);
-
-  const articles = raw.map((entry) =>
-    entryToArticle({ ...entry, venueType: "restaurant" }),
-  );
-
-  saveArticles("michelin.json", articles);
-  console.log(`  Saved ${articles.length} Michelin articles`);
-
-  return articles;
-}
+  const unread = allEntries.length - enrichedUrls.size;
+  return {
+    articles,
+    warnings: unread > 0 ? [`${unread} detail pages not read, used earlier details for them`] : [],
+  };
+};
