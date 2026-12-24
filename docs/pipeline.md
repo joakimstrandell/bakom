@@ -18,6 +18,7 @@ pipeline/
     di.ts                 DI Weekend collector (JSON API)
     krogguiden.ts         Krogguiden.se collector (listing + JSON-LD)
     falstaff.ts           Falstaff collector (reads cached falstaff-raw.json)
+    thatsup.ts            Thatsup collector (JSON-LD + map data)
   merge/
     index.ts              Merge CLI entry point
     merge.ts              Core merge logic (source processing, deduplication)
@@ -360,6 +361,20 @@ DI Weekend restaurant guide. Single JSON API endpoint returns all restaurants (~
 DI uses: Lågt→budget, Medel→mellan, Högt/Mycket högt→lyx
 
 **Output**: `di.json` (~103 restaurant reviews)
+
+---
+
+## Source: Thatsup
+
+**Source ID**: `thatsup`
+**Rating scale**: 0-5 (user ratings)
+**Method**: Listing pages, 100 venues each, per city and category
+
+Names, addresses, types and prices come from the JSON-LD. Ratings, review counts, coordinates and the `closed` flag come from the `:rendered-data` attribute of `<place-explorer>`. Thatsup moved ratings there sometime between May and December 2026. Venues without a rating and closed venues are left out. If a listing can't be read, earlier entries are kept.
+
+`thatsup.se/robots.txt` asks crawlers not to use `sort=` in listing URLs.
+
+**Output**: `thatsup.json` (~3,480 venues)
 
 ---
 

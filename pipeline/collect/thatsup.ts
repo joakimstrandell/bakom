@@ -1,7 +1,8 @@
 /**
  * Thatsup collector — Swedish restaurant/bar/café user ratings.
  *
- * Scrapes JSON-LD structured data directly from thatsup.se listing pages.
+ * Reads thatsup.se listing pages. Names, addresses, types and prices are in the
+ * JSON-LD, ratings and coordinates in the data for the page's map.
  * No browser/Chrome MCP needed — the site serves server-rendered HTML.
  *
  * Data: name, address, coordinates, rating (0-5), review count, cuisine, price range.
@@ -15,8 +16,9 @@
  */
 
 import { createHash } from "crypto";
+import * as cheerio from "cheerio";
 import { fetchWithRetry, sleep } from "../utils/fetch.js";
-import { keepMissing } from "../utils/previous.js";
+import { byUrl, fillFromPrevious, keepMissing } from "../utils/previous.js";
 import { normalizeVenueName, normalizeCity, normalizePriceRange } from "../utils/normalize.js";
 import type { Article, VenueType } from "../types.js";
 import type { Collector } from "./types.js";
@@ -80,6 +82,16 @@ interface ThatsupJsonLdVenue {
   };
   servesCuisine?: string[];
   priceRange?: string;
+}
+
+/** A place in the data that the listing page gives its map component */
+interface ThatsupMapPlace {
+  permalink?: string;
+  rating?: number | null;
+  reviewCount?: number | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  closed?: boolean;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────
@@ -160,10 +172,48 @@ function extractFromPage(html: string): {
   return { venues: [], itemIds: [] };
 }
 
+/** Links used to end with a slash. Keep that form, because it identifies the
+ *  venues we already have. */
+function normalizeUrl(url: string): string {
+  return url.replace(/\/?$/, "/");
+}
+
+/** Ratings and coordinates by venue URL */
+function extractMapPlaces(html: string): Map<string, ThatsupMapPlace> {
+  const places = new Map<string, ThatsupMapPlace>();
+  const json = cheerio.load(html)("place-explorer").attr(":rendered-data");
+  if (!json) return places;
+
+  for (const place of (JSON.parse(json).data ?? []) as ThatsupMapPlace[]) {
+    if (place.permalink) places.set(normalizeUrl(place.permalink), place);
+  }
+  return places;
+}
+
+/** Add what the map data knows to a venue from the JSON-LD */
+function addMapData(
+  venue: ThatsupJsonLdVenue,
+  place: ThatsupMapPlace | undefined
+): ThatsupJsonLdVenue {
+  if (!place) return venue;
+  return {
+    ...venue,
+    aggregateRating: venue.aggregateRating ?? {
+      ratingValue: place.rating ?? undefined,
+      reviewCount: place.reviewCount ?? undefined,
+    },
+    geo: venue.geo ?? {
+      latitude: place.latitude ?? undefined,
+      longitude: place.longitude ?? undefined,
+    },
+  };
+}
+
 /** Convert a single JSON-LD venue to Article */
 function venueToArticle(venue: ThatsupJsonLdVenue, fallbackType: VenueType): Article | null {
-  const url = venue.url || venue["@id"];
-  if (!venue.name || !url) return null;
+  const link = venue.url || venue["@id"];
+  if (!venue.name || !link) return null;
+  const url = normalizeUrl(link);
   if (!venue.aggregateRating?.ratingValue) return null;
 
   const venueType = resolveVenueType(venue["@type"], fallbackType);
@@ -207,14 +257,19 @@ async function fetchListing(city: string, slug: string): Promise<ThatsupJsonLdVe
     const res = await fetchWithRetry(url, { allowStatus: [404] });
     if (res.status === 404) break;
 
-    const { venues, itemIds } = extractFromPage(await res.text());
+    const html = await res.text();
+    const { venues, itemIds } = extractFromPage(html);
 
     // Stop at the end, or if the site repeats the same page
     const pageIds = itemIds.join();
     if (itemIds.length === 0 || pageIds === lastPageIds) break;
     lastPageIds = pageIds;
 
-    found.push(...venues);
+    const places = extractMapPlaces(html);
+    for (const venue of venues) {
+      const place = places.get(normalizeUrl(venue.url || venue["@id"] || ""));
+      if (!place?.closed) found.push(addMapData(venue, place));
+    }
 
     // Paginate based on ItemList count, not deduped venue count
     if (itemIds.length < PAGE_SIZE) break;
@@ -258,11 +313,14 @@ export const collectThatsup: Collector = async ({ previous }) => {
     console.log(`  ${slug}: ${scraped.length - before} new unique venues`);
   }
 
+  // Listings no longer name cuisines, so keep the ones we have
+  const known = byUrl(previous);
+  let articles = scraped.map((a) => fillFromPrevious(a, known.get(a.url)));
+
   // A venue we didn't see may be in a listing that failed, so keep it for now
   const warnings: string[] = [];
-  let articles = scraped;
   if (failedListings.length > 0) {
-    articles = keepMissing(scraped, previous);
+    articles = keepMissing(articles, previous);
     warnings.push(
       `could not read ${failedListings.join(", ")}, kept ${articles.length - scraped.length} earlier entries`
     );
