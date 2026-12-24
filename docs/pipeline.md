@@ -395,7 +395,7 @@ Two-phase scrape:
 2. **Detail pages**: Each restaurant page at `/restauranger/view/{slug}` has `<script type="application/ld+json">` with `@type: "Restaurant"` providing name, address, city, price range, cuisine, rating
 3. **Refresh**: each run reads up to 15 new entries and re-checks 45 known ones, those checked longest ago first. A run takes about 20 minutes and a daily run covers everything in about two weeks. `collectedAt` says when an entry was last checked. `--force` reads everything (over 4 hours)
 4. **Crawl rules**: `krogguiden.se/robots.txt` asks for 20 seconds between requests and no use of `/ajax`
-5. **Closures**: an entry is removed when its page is gone (404, 410 or a redirect elsewhere), or when it has left the listing and its page no longer describes a restaurant. Entries that left the listing are checked first. If over 20% of the re-checked pages that are still listed fail or are gone, the source counts as failed instead
+5. **Closures**: an entry is removed when its page says "Restaurangen är permanent stängd", when its page is gone, or when it has left the listing and its page no longer describes a restaurant. Renamed restaurants redirect to their new page, and the entry moves with them. Entries that left the listing are checked first. If over 20% of the re-checked pages that are still listed fail or are gone, the source counts as failed instead
 
 ### Price mapping
 

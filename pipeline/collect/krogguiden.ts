@@ -135,8 +135,16 @@ function parseJsonLd(html: string): Partial<KrogguidenEntry> | null {
   };
 }
 
+const CLOSED_NOTICE = "Restaurangen är permanent stängd";
+
+function slugFromUrl(url: string): string {
+  return url.split("/restauranger/view/")[1] ?? "";
+}
+
 type DetailResult =
   | { kind: "entry"; entry: KrogguidenEntry }
+  /** The page says that the restaurant has closed for good */
+  | { kind: "closed" }
   /** The page is gone: 404, 410 or a redirect to somewhere else */
   | { kind: "gone" }
   /** The page exists but doesn't describe a restaurant with an address */
@@ -148,18 +156,20 @@ async function scrapeDetail(slug: string): Promise<DetailResult> {
     const url = `${BASE_URL}/restauranger/view/${slug}`;
     const res = await fetchWithRetry(url, { allowStatus: [404, 410] });
     if (res.status === 404 || res.status === 410) return { kind: "gone" };
-    if (res.redirected && !res.url.includes("/restauranger/view/")) {
-      return { kind: "gone" };
-    }
+    // Renamed restaurants redirect to their new page
+    const currentSlug = res.redirected ? slugFromUrl(res.url) : slug;
+    if (!currentSlug) return { kind: "gone" };
 
-    const parsed = parseJsonLd(await res.text());
+    const html = await res.text();
+    if (html.includes(CLOSED_NOTICE)) return { kind: "closed" };
+    const parsed = parseJsonLd(html);
     const address = parsed?.address?.trim();
     if (!parsed?.name || !address) return { kind: "not_a_restaurant" };
 
     return {
       kind: "entry",
       entry: {
-        slug,
+        slug: currentSlug,
         name: parsed.name,
         address,
         postalCode: parsed.postalCode || "",
@@ -169,7 +179,7 @@ async function scrapeDetail(slug: string): Promise<DetailResult> {
         cuisine: parsed.cuisine || "",
         image: parsed.image || "",
         rating: parsed.rating ?? null,
-        url,
+        url: `${BASE_URL}/restauranger/view/${currentSlug}`,
       },
     };
   } catch (err) {
@@ -217,10 +227,6 @@ function entryToArticle(entry: KrogguidenEntry): Article {
 
 // ─── Main collector ────────────────────────────────────────────
 
-function slugOf(article: Article): string {
-  return article.url.split("/restauranger/view/")[1] ?? "";
-}
-
 /** Some listed pages never have restaurant data. A different part of the list
  *  each day keeps those from blocking the ones that do. */
 function pickForToday(slugs: string[], count: number): string[] {
@@ -237,7 +243,7 @@ function pickForToday(slugs: string[], count: number): string[] {
 export const collectKrogguiden: Collector = async ({ previous, force }) => {
   console.log("=== Krogguiden.se ===\n");
 
-  const bySlug = new Map(previous.map((a) => [slugOf(a), a]));
+  const bySlug = new Map(previous.map((a) => [slugFromUrl(a.url), a]));
   console.log(`  Loaded ${bySlug.size} existing articles`);
 
   // Phase 1: Discover slugs
@@ -276,16 +282,20 @@ export const collectKrogguiden: Collector = async ({ previous, force }) => {
 
     if (result.kind === "entry") {
       if (!known) added++;
-      bySlug.set(slug, entryToArticle(result.entry));
+      // The slug differs if the restaurant was renamed
+      bySlug.delete(slug);
+      bySlug.set(result.entry.slug, entryToArticle(result.entry));
       continue;
     }
     if (result.kind === "error") failed++;
     // New slugs without restaurant data are normal, known ones aren't
     if (!known) continue;
-    if (!isUnlisted(slug)) bad++;
+    if (result.kind !== "closed" && !isUnlisted(slug)) bad++;
 
     const closedForGood =
-      result.kind === "gone" || (result.kind === "not_a_restaurant" && isUnlisted(slug));
+      result.kind === "closed" ||
+      result.kind === "gone" ||
+      (result.kind === "not_a_restaurant" && isUnlisted(slug));
     if (closedForGood) {
       closed.push(known.venueName);
       bySlug.delete(slug);

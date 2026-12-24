@@ -11,7 +11,7 @@ const DAY = 24 * 60 * 60 * 1000;
 const START = Date.parse("2026-01-01");
 
 /** What the fake site serves: a rating, or how the page fails */
-type Page = number | "404" | "redirect" | "blank" | "error";
+type Page = number | "404" | "redirect" | "renamed" | "closed" | "blank" | "error";
 let pages: Map<string, Page>;
 let listing: string[];
 let read: string[];
@@ -56,6 +56,9 @@ beforeEach(() => {
       Object.defineProperty(res, "redirected", { value: true });
       return res;
     }
+    // Closed restaurants keep their page, with a notice on it
+    const notice = page === "closed" ? "Restaurangen är permanent stängd." : "";
+    const rating = typeof page === "number" ? page : 3;
     const data = {
       "@graph": [
         {
@@ -63,10 +66,17 @@ beforeEach(() => {
           name: slug.toUpperCase(),
           address: { streetAddress: "Gatan 1", addressLocality: "Stockholm" },
         },
-        { "@type": "AggregateRating", ratingValue: String(page) },
+        { "@type": "AggregateRating", ratingValue: String(rating) },
       ],
     };
-    return new Response(`<script type="application/ld+json">${JSON.stringify(data)}</script>`);
+    const res = new Response(
+      `<script type="application/ld+json">${JSON.stringify(data)}</script>${notice}`
+    );
+    if (page === "renamed") {
+      Object.defineProperty(res, "url", { value: `${BASE}${slug}-new` });
+      Object.defineProperty(res, "redirected", { value: true });
+    }
+    return res;
   });
 });
 
@@ -93,6 +103,20 @@ describe("collectKrogguiden", () => {
     const { articles, warnings } = await collect();
     expect(articles).toHaveLength(198);
     expect(warnings).toEqual(["removed as closed: R1, R2"]);
+  });
+
+  it("removes restaurants that say they have closed", async () => {
+    for (let i = 0; i < 12; i++) pages.set(`r${i}`, "closed");
+    const { articles } = await collect();
+    expect(articles).toHaveLength(188);
+  });
+
+  it("follows a restaurant to its new address", async () => {
+    pages.set("r1", "renamed");
+    const { articles } = await collect();
+    expect(articles).toHaveLength(200);
+    expect(find(articles, "r1")).toBeUndefined();
+    expect(find(articles, "r1-new")).toBeDefined();
   });
 
   it("checks entries that left the listing first", async () => {
