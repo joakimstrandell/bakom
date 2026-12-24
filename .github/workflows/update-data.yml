@@ -7,7 +7,7 @@ on:
       sources:
         description: Sources to collect, separated by spaces
         type: string
-        default: whiteguide-review whiteguide-news svd-review michelin di krogguiden thatsup
+        default: whiteguide-review whiteguide-news svd-review di krogguiden thatsup
       google_limit:
         description: Most new venues to look up on Google (about $0.035 to $0.07 each, 0 for none)
         type: string
@@ -31,7 +31,8 @@ concurrency:
 env:
   # Inputs are empty on scheduled runs, so the daily values are the fallbacks.
   # Falstaff needs a browser and DN a login, so both stay on their last good data.
-  SOURCES: ${{ inputs.sources || 'whiteguide-review whiteguide-news svd-review michelin di krogguiden thatsup' }}
+  # Michelin's robots.txt prohibits automated collection, so it is left out too.
+  SOURCES: ${{ inputs.sources || 'whiteguide-review whiteguide-news svd-review di krogguiden thatsup' }}
   GOOGLE_LIMIT: ${{ inputs.google_limit || '15' }}
   SAVE: ${{ github.event_name == 'schedule' || inputs.save }}
 

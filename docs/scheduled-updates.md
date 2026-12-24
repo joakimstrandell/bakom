@@ -6,8 +6,8 @@
 
 | | Sources |
 |---|---|
-| Every run | White Guide (reviews and news), SvD, Michelin, DI, Krogguiden, Thatsup |
-| Never | Falstaff (needs a browser) and DN (needs a login). They keep their last good data |
+| Every run | White Guide (reviews and news), SvD, DI, Krogguiden, Thatsup |
+| Never | Falstaff (needs a browser), DN (needs a login) and Michelin (its robots.txt prohibits automated collection). They keep their last good data |
 
 Then merge, Google lookups for new venues only, and score.
 
@@ -58,4 +58,4 @@ Google figures are list prices, checked December 2026: [pricing](https://develop
 
 The recommendation is the first row. It catches closed venues within a month and keeps coordinates inside [Google's 30-day storage limit](https://developers.google.com/maps/documentation/places/web-service/policies). The other two rows only make sense if ratings and hours are stored, which that policy generally does not allow. The rotation needs the "Google checked at" time per venue that comes with the database, so it waits for that.
 
-**GitHub Actions.** A private repository on the Free plan includes [2,000 minutes a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and more costs $0.006 per minute on Linux. A run is estimated at 45 minutes, about 1,400 a month. The first trial run will show the real figure.
+**GitHub Actions.** A private repository on the Free plan includes [2,000 minutes a month](https://docs.github.com/en/billing/concepts/product-billing/github-actions), and more costs $0.006 per minute on Linux. A run is estimated at 45 minutes, about 1,400 a month. Krogguiden alone takes about 20, because it asks for 20 seconds between requests. The first trial run will show the real figure.
