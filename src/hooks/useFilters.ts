@@ -1,5 +1,5 @@
 import { useReducer, useMemo } from "react";
-import type { Restaurant, MichelinDistinction, WhiteGuideClassification } from "../types";
+import type { VenueSummary, MichelinDistinction, WhiteGuideClassification } from "../types";
 import {
   filterRestaurants,
   isRangeActive,
@@ -119,7 +119,7 @@ const RANGE_DEFAULTS: Record<RangeFilterKey, { min: number; max: number }> = {
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export function useFilters(restaurants: Restaurant[]) {
+export function useFilters(restaurants: VenueSummary[]) {
   const [state, dispatch] = useReducer(filterReducer, {
     ...DEFAULT_FILTERS,
     // Create fresh Set instances with explicit types

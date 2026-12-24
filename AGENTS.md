@@ -5,6 +5,7 @@ Interactive map of Swedish restaurants and hotels. Aggregates 6 review sources +
 ## Documentation
 
 - `docs/pipeline.md` – Data pipeline (collect, merge, refine, score, optimize)
+- `docs/data-loading.md` – How the app loads venue lists and details
 - `docs/i18n.md` – Internationalization (Swedish/English)
 - `docs/ui-patterns.md` – Frontend UI conventions
 
