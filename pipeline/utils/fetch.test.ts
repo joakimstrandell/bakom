@@ -28,6 +28,14 @@ describe("fetchWithRetry", () => {
     expect(requests).toBe(1);
   });
 
+  it("recognizes a bot check that has a success status", async () => {
+    const url = await serve((_, res) =>
+      res.writeHead(202, { "x-amzn-waf-action": "challenge" }).end()
+    );
+    await expect(fetchWithRetry(url)).rejects.toThrow("bot protection");
+    expect(requests).toBe(1);
+  });
+
   it("times out when a page stalls halfway", async () => {
     const url = await serve((_, res) => res.writeHead(200).write("<html>"));
     await expect(fetchWithRetry(url, { timeout: 100 }, 0)).rejects.toThrow("timed out");

@@ -39,6 +39,9 @@ export type SourceDefinition = {
   /** Country code */
   country: "se" | "no" | "dk" | "fi";
   enabled: boolean;
+  /** Set when the source must not be collected automatically, with the reason.
+   *  It is then only contacted when named with `--source`. */
+  manualOnly?: string;
 };
 
 // ─── Dimensional Scores ─────────────────────────────────────────

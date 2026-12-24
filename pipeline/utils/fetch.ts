@@ -20,6 +20,22 @@ export class HttpError extends Error {
   }
 }
 
+/** The site answered with a bot check instead of the page. These often come
+ *  with a success status, so without this they look like an empty page. */
+export class BotCheckError extends Error {
+  constructor(readonly url: string) {
+    super(`Blocked by the site's bot protection: ${url}`);
+    this.name = "BotCheckError";
+  }
+}
+
+function isBotCheck(res: Response): boolean {
+  return (
+    res.headers.has("x-amzn-waf-action") || // AWS
+    res.headers.get("cf-mitigated") === "challenge" // Cloudflare
+  );
+}
+
 // ─── Deadline ───────────────────────────────────────────────────
 
 const deadline = new AsyncLocalStorage<AbortSignal>();
@@ -109,6 +125,7 @@ export async function fetchWithRetry(
         },
       });
 
+      if (isBotCheck(res)) throw new BotCheckError(url);
       if (res.ok || allowStatus?.includes(res.status)) {
         return await bufferBody(res);
       }
@@ -116,6 +133,7 @@ export async function fetchWithRetry(
       lastError = new HttpError(res.status, url);
       if (res.status === 429) delay = rateLimitDelay(res, i);
     } catch (err) {
+      if (err instanceof BotCheckError) throw err;
       runSignal?.throwIfAborted();
       lastError = timeoutSignal.aborted
         ? new Error(`Request timed out after ${timeout}ms: ${url}`)

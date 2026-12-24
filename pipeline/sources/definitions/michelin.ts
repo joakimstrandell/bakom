@@ -13,4 +13,6 @@ export const michelinSource: SourceDefinition = {
   coverage: "national",
   country: "se",
   enabled: true,
+  // https://guide.michelin.com/robots.txt, read 2026-12-24
+  manualOnly: "Michelin prohibits automated collection without a licence",
 };

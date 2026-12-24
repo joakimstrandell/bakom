@@ -11,7 +11,7 @@ import type { Collector } from "./types.js";
 export type SourceStatus =
   /** New data saved */
   | "updated"
-  /** Not contacted, last good data kept (needs a person with a browser) */
+  /** Not contacted, last good data kept (needs a person) */
   | "not_refreshed"
   /** The collector failed, last good data kept */
   | "failed"
@@ -49,6 +49,8 @@ export type RunOptions = {
   sourceIds: string[];
   collectors: Record<string, Collector>;
   force?: boolean;
+  /** Sources not to contact in this run, with the reason */
+  skip?: Record<string, string>;
   /** Sources whose result is saved even if it looks like a suspicious drop */
   acceptDrop?: string[];
   timeLimitMs?: number;
@@ -105,6 +107,11 @@ async function runSource(id: string, options: RunOptions): Promise<SourceReport>
   try {
     previous = options.load(id) ?? [];
     lastSuccessAt ??= newestCollectedAt(previous);
+
+    const skipReason = options.skip?.[id];
+    if (skipReason) {
+      return finish("not_refreshed", previous.length, { reason: skipReason });
+    }
 
     const collector = options.collectors[id];
     if (!collector) throw new Error("No collector for this source");

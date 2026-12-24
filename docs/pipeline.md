@@ -16,7 +16,7 @@ pipeline/
     svd.ts                SvD Krogguiden collector (API + JSON-LD)
     michelin.ts           Guide Michelin collector (HTML scraping, restaurants + hotels)
     di.ts                 DI Weekend collector (JSON API)
-    krogguiden.ts         Krogguiden.se collector (AJAX + JSON-LD)
+    krogguiden.ts         Krogguiden.se collector (listing + JSON-LD)
     falstaff.ts           Falstaff collector (reads cached falstaff-raw.json)
   merge/
     index.ts              Merge CLI entry point
@@ -102,18 +102,18 @@ pnpm pipeline:optimize
 
 `pnpm pipeline:collect` is safe to run without anyone watching. Collectors only return data. `collect/run.ts` decides whether to save it, so a source file always holds the last good data.
 
-- **Isolation**: each source runs on its own, with a 60-minute limit. If one fails, the others still run and its file isn't touched.
+- **Isolation**: each source runs on its own, with a 60-minute limit (6 hours with `--force`). If one fails, the others still run and its file isn't touched.
 - **Drop check** (`utils/guard.ts`): a result is rejected if it loses more than 10% of the entries, ratings, sub-scores, tags, addresses or entries of one venue type, or if more than 10% of the known entries are missing. Groups under 20 aren't checked. Between March and May 2026, normal runs lost at most 2.6% of entries, while broken ones lost 76% or more. An empty result is always rejected.
 - **Accepting a real drop**: rejected data is not saved, and the next run is compared with the same old data. Once you have checked that the drop is real, run with `--accept-drop <source>`.
 - **Partial failures**: if some pages of a source fail, the earlier details for those entries are kept and the report has a warning.
-- **Sources that need a person**: Falstaff (Cloudflare) and DN scores (login) keep their last good data. The report says how old data is once it passes 30 days.
+- **Sources that need a person**: Falstaff (Cloudflare), DN scores (login) and Michelin (see its section) keep their last good data. The report says how old data is once it passes 30 days.
 
 The outcome is printed and written to `.data/collect-report.json`, with a `status` for each source:
 
 | Status | Meaning |
 |---|---|
 | `updated` | New data saved |
-| `not_refreshed` | Not contacted, needs a person with a browser |
+| `not_refreshed` | Not contacted, needs a person |
 | `failed` | Could not be collected, old data kept |
 | `rejected` | Looked wrong, old data kept |
 
@@ -309,6 +309,8 @@ SvD publishes restaurant reviews under the "Krogguiden" brand. Anonymous critics
 **Rating scale**: 0-3 (0=Selected, 0.5=Bib Gourmand, 1-3=Stars/Keys)
 **Method**: HTML scraping (listing pages + detail pages)
 
+**Not part of automatic runs.** [Michelin's robots.txt](https://guide.michelin.com/robots.txt) prohibits automated collection without a licence, and spoofed user agents. From a cloud server, the collector's requests also got a bot check instead of the page (2026-12-24). `pnpm pipeline:collect` keeps the last good data. Only an explicit `--source michelin` contacts the site.
+
 Michelin Guide Sweden listings. Restaurants (Stars/Bib Gourmand/Selected) and Hotels (Keys/Selected).
 
 ### Collection
@@ -366,7 +368,7 @@ DI uses: Lågt→budget, Medel→mellan, Högt/Mycket högt→lyx
 **Source ID**: `krogguiden`
 **Prestige**: professional
 **Rating scale**: 1-5 (aggregate rating, often decimal like 3.8)
-**Method**: AJAX pagination + JSON-LD detail page scraping
+**Method**: Listing page + JSON-LD detail page scraping
 
 Stockholm-focused restaurant guide. ~680 restaurants with ratings, price classes, and cuisine types.
 
@@ -374,10 +376,11 @@ Stockholm-focused restaurant guide. ~680 restaurants with ratings, price classes
 
 Two-phase scrape:
 
-1. **Slug discovery**: AJAX POST pagination at `krogguiden.se/ajax/getMoreListRestaurants` discovers restaurant slugs. Supplemented by search endpoint for any missed
+1. **Slug discovery**: the search page with an empty query lists all restaurants in one request
 2. **Detail pages**: Each restaurant page at `/restauranger/view/{slug}` has `<script type="application/ld+json">` with `@type: "Restaurant"` providing name, address, city, price range, cuisine, rating
-3. **Refresh**: each run reads all new entries and re-checks the 100 known ones that were checked longest ago, so a daily run covers everything in about a week. `collectedAt` says when an entry was last checked. `--force` re-checks everything (~22 min)
-4. **Closures**: an entry is removed when its page is gone (404, 410 or a redirect elsewhere), or when it has left the listing and its page no longer describes a restaurant. Entries that left the listing are checked first. If over 20% of the re-checked pages fail or are gone, the source counts as failed instead
+3. **Refresh**: each run reads up to 15 new entries and re-checks 45 known ones, those checked longest ago first. A run takes about 20 minutes and a daily run covers everything in about two weeks. `collectedAt` says when an entry was last checked. `--force` reads everything (over 4 hours)
+4. **Crawl rules**: `krogguiden.se/robots.txt` asks for 20 seconds between requests and no use of `/ajax`
+5. **Closures**: an entry is removed when its page is gone (404, 410 or a redirect elsewhere), or when it has left the listing and its page no longer describes a restaurant. Entries that left the listing are checked first. If over 20% of the re-checked pages that are still listed fail or are gone, the source counts as failed instead
 
 ### Price mapping
 

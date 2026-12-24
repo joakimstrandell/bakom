@@ -73,6 +73,17 @@ describe("runCollectors", () => {
     expect(store.a).toHaveLength(60);
   });
 
+  it("doesn't contact a skipped source", async () => {
+    const collector = vi.fn(good("a"));
+    const report = await run({ a: collector }, { skip: { a: "not allowed" } });
+    expect(collector).not.toHaveBeenCalled();
+    expect(report.sources[0]).toMatchObject({
+      status: "not_refreshed",
+      entries: 100,
+      reason: "not allowed",
+    });
+  });
+
   it("isolates a source whose stored file can't be read", async () => {
     const report = await run(
       { a: good("a"), b: good("b") },

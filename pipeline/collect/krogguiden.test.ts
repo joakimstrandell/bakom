@@ -39,11 +39,10 @@ beforeEach(() => {
   read = [];
 
   fetchWithRetry.mockImplementation(async (url: string) => {
-    if (url.includes("/ajax/")) {
+    if (url.includes("/search?")) {
       const links = listing.map((s) => `<a href="/restauranger/view/${s}">x</a>`);
-      return new Response(`<div data-numpages="1">${links.join("")}</div>`);
+      return new Response(links.join(""));
     }
-    if (!url.startsWith(BASE)) return new Response("");
 
     const slug = url.slice(BASE.length);
     read.push(slug);
@@ -75,17 +74,17 @@ const collect = (previous = known(200)) => collectKrogguiden({ previous, force: 
 const find = (articles: Article[], slug: string) => articles.find((a) => a.url === BASE + slug);
 
 describe("collectKrogguiden", () => {
-  it("re-checks the 100 oldest entries and picks up new ratings", async () => {
+  it("re-checks the 45 oldest entries and picks up new ratings", async () => {
     pages.set("r5", 4.5);
-    pages.set("r150", 4.5);
+    pages.set("r60", 4.5);
     const { articles } = await collect();
 
-    expect(read).toHaveLength(100);
+    expect(read).toHaveLength(45);
     expect(find(articles, "r5")?.score).toBe(4.5);
-    expect(find(articles, "r150")?.score).toBe(3); // its turn comes next run
+    expect(find(articles, "r60")?.score).toBe(3); // its turn comes next run
 
     const second = await collect(articles);
-    expect(find(second.articles, "r150")?.score).toBe(4.5);
+    expect(find(second.articles, "r60")?.score).toBe(4.5);
   });
 
   it("removes entries whose page is gone", async () => {
@@ -119,9 +118,16 @@ describe("collectKrogguiden", () => {
     expect(warnings?.[0]).toContain("listing was incomplete");
   });
 
-  it("fails when many known pages disappear at once", async () => {
+  it("accepts many closures when the listing agrees", async () => {
+    listing = listing.slice(15);
+    for (let i = 0; i < 15; i++) pages.set(`r${i}`, "404");
+    const { articles } = await collect();
+    expect(articles).toHaveLength(185);
+  });
+
+  it("fails when many listed pages disappear at once", async () => {
     for (let i = 0; i < 30; i++) pages.set(`r${i}`, "404");
-    await expect(collect()).rejects.toThrow("30 of 100 known pages");
+    await expect(collect()).rejects.toThrow("30 of 45 known pages");
   });
 
   it("fails when the listing is empty", async () => {
@@ -134,5 +140,22 @@ describe("collectKrogguiden", () => {
     pages.set("new", 5);
     const { articles } = await collect();
     expect(find(articles, "new")?.score).toBe(5);
+  });
+
+  it("gets to every new entry even if some never have data", async () => {
+    vi.useFakeTimers({ now: START, toFake: ["Date"] });
+    const added = Array.from({ length: 40 }, (_, i) => `n${i}`);
+    listing.push(...added);
+    for (const [i, slug] of added.entries()) {
+      pages.set(slug, i < 30 ? "blank" : 4);
+    }
+
+    let articles = known(200);
+    for (let day = 0; day < 4; day++) {
+      vi.setSystemTime(START + day * DAY);
+      ({ articles } = await collect(articles));
+    }
+    vi.useRealTimers();
+    expect(articles).toHaveLength(210);
   });
 });

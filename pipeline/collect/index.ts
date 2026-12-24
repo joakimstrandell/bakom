@@ -37,6 +37,7 @@ const COLLECTORS: Record<string, Collector> = {
 };
 
 const REPORT_FILE = "collect-report.json";
+const FORCE_TIME_LIMIT_MS = 6 * 60 * 60 * 1000;
 
 /** The report is only history, so a damaged one must not stop the run */
 function loadPreviousReport(): CollectReport | null {
@@ -133,12 +134,20 @@ async function main() {
   const args = parseArgs();
   const sourceIds = args.source ? [args.source] : getSources().map((s) => s.id);
 
+  // Naming a source is a deliberate choice, a full run may be a schedule
+  const skip = args.source
+    ? {}
+    : Object.fromEntries(getSources().flatMap((s) => (s.manualOnly ? [[s.id, s.manualOnly]] : [])));
+
   console.log(`pipeline: collecting ${sourceIds.length} source(s)...\n`);
 
   const report = await runCollectors({
     sourceIds,
     collectors: COLLECTORS,
+    skip,
     force: args.force,
+    // Reading every page of a source can take hours at the pace sites ask for
+    timeLimitMs: args.force ? FORCE_TIME_LIMIT_MS : undefined,
     acceptDrop: args["accept-drop"],
     previousReport: loadPreviousReport(),
     load: (id) => loadArticles<Article[]>(`${id}.json`),

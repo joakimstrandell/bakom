@@ -5,7 +5,7 @@
  * No browser/Chrome MCP needed — the site serves server-rendered HTML.
  *
  * Data: name, address, coordinates, rating (0-5), review count, cuisine, price range.
- * Pagination: ?page=N with 100 items per page, sorted by rating.
+ * Pagination: ?page=N with 100 items per page, starting at 1.
  *
  * Note: Thatsup listing pages return mixed venue types in the JSON-LD @graph
  * (e.g. bars and cafés appear on restaurant pages). We use the ItemList to
@@ -200,8 +200,10 @@ async function fetchListing(city: string, slug: string): Promise<ThatsupJsonLdVe
   const found: ThatsupJsonLdVenue[] = [];
   let lastPageIds = "";
 
-  for (let page = 0; page < MAX_PAGES; page++) {
-    const url = `${BASE_URL}/${city}/explore/${slug}/?page=${page}&sort=rating`;
+  // Pages start at 1, and page 0 repeats it. No `sort` parameter, because
+  // thatsup.se/robots.txt asks crawlers not to use it.
+  for (let page = 1; page <= MAX_PAGES; page++) {
+    const url = `${BASE_URL}/${city}/explore/${slug}?page=${page}`;
     const res = await fetchWithRetry(url, { allowStatus: [404] });
     if (res.status === 404) break;
 

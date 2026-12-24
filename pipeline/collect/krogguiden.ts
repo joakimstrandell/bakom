@@ -16,16 +16,19 @@ import type { Collector } from "./types.js";
 
 const BASE_URL = "https://www.krogguiden.se";
 const SOURCE_ID = "krogguiden";
-const CONCURRENCY = 3;
-const MIN_DELAY_MS = 2000;
-const MAX_PAGES = 60;
+/** krogguiden.se/robots.txt asks for 20 seconds between requests, and for
+ *  crawlers to stay out of /ajax. Read 2026-12-24. */
+const CRAWL_DELAY_MS = 20000;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Known pages to re-check per run. At ~660 entries, a daily run gets through
- *  all of them in a week and spends about 3 minutes doing so. */
-const REFRESH_PER_RUN = 100;
+/** Known pages to re-check per run. With the crawl delay, a run takes about 20
+ *  minutes, and a daily run gets through all ~660 entries in two weeks. */
+const REFRESH_PER_RUN = 45;
 /** How many of those may go to entries that are missing from the listing, so
  *  that they can't crowd out the regular re-checks */
-const MAX_UNLISTED_PER_RUN = 50;
+const MAX_UNLISTED_PER_RUN = 25;
+/** New pages to read per run */
+const NEW_PER_RUN = 15;
 /** Give up when at least this many pages were read... */
 const MIN_PAGES_TO_JUDGE = 10;
 /** ...and more than this share of them failed or claim to be gone */
@@ -52,75 +55,22 @@ interface KrogguidenEntry {
   url: string;
 }
 
-// ─── Phase 1: Discover slugs via AJAX pagination ────────────────
+// ─── Phase 1: Discover slugs ────────────────────────────────────
 
-async function fetchAllSlugs(): Promise<{
-  slugs: Set<string>;
-  complete: boolean;
-}> {
+/** An empty search lists every restaurant on one page */
+async function fetchAllSlugs(): Promise<Set<string>> {
+  const res = await fetchWithRetry(`${BASE_URL}/p/search/search?freeText=`, {
+    timeout: 60000,
+  });
+  const $ = cheerio.load(await res.text());
+
   const slugs = new Set<string>();
-  let complete = true;
-
-  console.log("  Fetching slugs via AJAX pagination...");
-  for (let page = 1; page <= MAX_PAGES; page++) {
-    try {
-      const res = await fetchWithRetry(`${BASE_URL}/ajax/getMoreListRestaurants`, {
-        method: "POST",
-        headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: `page=${page}&sortOption=2`,
-      });
-      const html = await res.text();
-      if (html.includes("Hoppsan") || !html.trim()) break;
-
-      const $ = cheerio.load(html);
-      $('a[href*="/restauranger/view/"]').each((_, el) => {
-        const href = $(el).attr("href");
-        if (href) {
-          const match = href.match(/\/restauranger\/view\/(.+)/);
-          if (match) slugs.add(match[1]);
-        }
-      });
-
-      const numPages = $("[data-numpages]").attr("data-numpages");
-      if (page % 10 === 0 || page === 1) {
-        console.log(`    Page ${page}/${numPages || "?"} — ${slugs.size} slugs`);
-      }
-      if (numPages && page >= parseInt(numPages)) break;
-
-      await sleep(500);
-    } catch (err) {
-      console.log(`    AJAX page ${page} error: ${err}`);
-      complete = false;
-      break;
-    }
-  }
-
-  // Secondary: search endpoint for any we missed
-  console.log("  Checking search endpoint...");
-  await sleep(2000);
-  try {
-    const searchRes = await fetchWithRetry(`${BASE_URL}/p/search/search?freeText=`);
-    const html = await searchRes.text();
-    const $ = cheerio.load(html);
-    let added = 0;
-    $('a[href*="/restauranger/view/"]').each((_, el) => {
-      const href = $(el).attr("href");
-      if (href) {
-        const match = href.match(/\/restauranger\/view\/(.+)/);
-        if (match && !slugs.has(match[1])) {
-          slugs.add(match[1]);
-          added++;
-        }
-      }
-    });
-    if (added > 0) console.log(`    Added ${added} slugs from search`);
-  } catch {
-    console.log("    Search endpoint unavailable, skipping");
-  }
-
-  for (const slug of EXCLUDE_SLUGS) slugs.delete(slug);
-  console.log(`  Found ${slugs.size} total slugs`);
-  return { slugs, complete };
+  $('a[href*="/restauranger/view/"]').each((_, el) => {
+    const slug = $(el).attr("href")?.split("/restauranger/view/")[1];
+    if (slug && !EXCLUDE_SLUGS.has(slug)) slugs.add(slug);
+  });
+  console.log(`  Found ${slugs.size} restaurants in the listing`);
+  return slugs;
 }
 
 // ─── Phase 2: Scrape detail pages via JSON-LD ───────────────────
@@ -228,44 +178,6 @@ async function scrapeDetail(slug: string): Promise<DetailResult> {
   }
 }
 
-// ─── Concurrency-limited parallel processing ───────────────────
-
-async function parallelScrape(
-  slugs: string[],
-  onResult: (slug: string, result: DetailResult) => void
-): Promise<void> {
-  let nextIndex = 0;
-  let lastStartTime = 0;
-  let completed = 0;
-
-  async function worker(): Promise<void> {
-    while (nextIndex < slugs.length) {
-      const index = nextIndex++;
-
-      // Enforce minimum delay between starts
-      const now = Date.now();
-      const elapsed = now - lastStartTime;
-      if (elapsed < MIN_DELAY_MS) {
-        await sleep(MIN_DELAY_MS - elapsed);
-      }
-      lastStartTime = Date.now();
-
-      const slug = slugs[index];
-      onResult(slug, await scrapeDetail(slug));
-      completed++;
-      if (completed % 25 === 0 || completed === slugs.length) {
-        console.log(`    [${completed}/${slugs.length}]`);
-      }
-    }
-  }
-
-  const workers: Promise<void>[] = [];
-  for (let i = 0; i < Math.min(CONCURRENCY, slugs.length); i++) {
-    workers.push(worker());
-  }
-  await Promise.all(workers);
-}
-
 // ─── Convert to Article ────────────────────────────────────────
 
 function makeId(slug: string): string {
@@ -309,6 +221,14 @@ function slugOf(article: Article): string {
   return article.url.split("/restauranger/view/")[1] ?? "";
 }
 
+/** Some listed pages never have restaurant data. A different part of the list
+ *  each day keeps those from blocking the ones that do. */
+function pickForToday(slugs: string[], count: number): string[] {
+  if (slugs.length <= count) return slugs;
+  const start = (Math.floor(Date.now() / DAY_MS) * count) % slugs.length;
+  return [...slugs.slice(start), ...slugs.slice(0, start)].slice(0, count);
+}
+
 /**
  * Reads new entries, plus the known ones that were checked longest ago, so
  * that closures and new ratings show up without reading every page each run.
@@ -321,15 +241,16 @@ export const collectKrogguiden: Collector = async ({ previous, force }) => {
   console.log(`  Loaded ${bySlug.size} existing articles`);
 
   // Phase 1: Discover slugs
-  const { slugs: listed, complete } = await fetchAllSlugs();
+  const listed = await fetchAllSlugs();
   if (listed.size === 0) throw new Error("Krogguiden listed no restaurants");
 
-  const listingIsReliable = complete && listed.size >= bySlug.size * MIN_LISTING_SHARE;
+  const listingIsReliable = listed.size >= bySlug.size * MIN_LISTING_SHARE;
   const isUnlisted = (slug: string) => listingIsReliable && !listed.has(slug);
 
   // Phase 2: Pick pages. Entries that left the listing may have closed, so
   // some of them go first, then the ones checked longest ago.
-  const fresh = [...listed].filter((slug) => !bySlug.has(slug));
+  const unknown = [...listed].filter((slug) => !bySlug.has(slug));
+  const fresh = force ? unknown : pickForToday(unknown, NEW_PER_RUN);
   const oldestFirst = [...bySlug]
     .sort(([, a], [, b]) => a.collectedAt.localeCompare(b.collectedAt))
     .map(([slug]) => slug);
@@ -338,7 +259,7 @@ export const collectKrogguiden: Collector = async ({ previous, force }) => {
     0,
     force ? undefined : REFRESH_PER_RUN
   );
-  console.log(`\n  New: ${fresh.length}, re-checking: ${refresh.length}\n`);
+  console.log(`\n  New: ${fresh.length} of ${unknown.length}, re-checking: ${refresh.length}\n`);
 
   // Phase 3: Scrape detail pages
   const closed: string[] = [];
@@ -346,18 +267,22 @@ export const collectKrogguiden: Collector = async ({ previous, force }) => {
   let bad = 0;
   let added = 0;
 
-  await parallelScrape([...fresh, ...refresh], (slug, result) => {
+  const toRead = [...fresh, ...refresh];
+  for (const [i, slug] of toRead.entries()) {
+    await sleep(CRAWL_DELAY_MS);
+    const result = await scrapeDetail(slug);
     const known = bySlug.get(slug);
+    if ((i + 1) % 10 === 0) console.log(`    [${i + 1}/${toRead.length}]`);
 
     if (result.kind === "entry") {
       if (!known) added++;
       bySlug.set(slug, entryToArticle(result.entry));
-      return;
+      continue;
     }
     if (result.kind === "error") failed++;
     // New slugs without restaurant data are normal, known ones aren't
-    if (!known) return;
-    bad++;
+    if (!known) continue;
+    if (!isUnlisted(slug)) bad++;
 
     const closedForGood =
       result.kind === "gone" || (result.kind === "not_a_restaurant" && isUnlisted(slug));
@@ -368,13 +293,14 @@ export const collectKrogguiden: Collector = async ({ previous, force }) => {
       // Checked, so it goes to the back of the queue. Errors stay in front.
       bySlug.set(slug, { ...known, collectedAt: new Date().toISOString() });
     }
-  });
+  }
 
-  // One venue closing is news. Many at once means the site is blocking us or
-  // has changed. The general drop check can't see this, because one run only
-  // covers a small part of the entries.
-  if (refresh.length >= MIN_PAGES_TO_JUDGE && bad > refresh.length * MAX_BAD_SHARE) {
-    throw new Error(`${bad} of ${refresh.length} known pages could not be read or were gone`);
+  // One listed venue closing is news. Many at once means the site is blocking
+  // us or has changed. The general drop check can't see this, because one run
+  // only covers a small part of the entries.
+  const listedCount = refresh.filter((slug) => !isUnlisted(slug)).length;
+  if (listedCount >= MIN_PAGES_TO_JUDGE && bad > listedCount * MAX_BAD_SHARE) {
+    throw new Error(`${bad} of ${listedCount} known pages could not be read or were gone`);
   }
 
   const warnings: string[] = [];
