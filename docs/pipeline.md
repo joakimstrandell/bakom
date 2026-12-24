@@ -496,7 +496,14 @@ Shapes scored venues into frontend-ready JSON. Run: `pnpm pipeline:optimize`
 
 ### Phase 6: Publish ✅
 
-Writes the run to Postgres. Run: `pnpm pipeline:publish` with `DATABASE_URL` set. Works with any Postgres host.
+Writes the run to Postgres. Run: `pnpm pipeline:publish` with `DATABASE_URL` set.
+
+The database is hosted on Supabase. Two values come from its dashboard:
+
+- `DATABASE_URL`: under **Connect**, the **Session pooler** string (port 5432). The direct address needs IPv6 unless you pay for the IPv4 add-on
+- `DATABASE_CA_CERT`: the text of the SSL certificate, downloaded under **Database settings**. Needed for every remote database
+
+What a publish does:
 
 - Applies new files in `pipeline/db/migrations/` first
 - Writes in one transaction, so readers see the whole run or the previous one
@@ -515,6 +522,8 @@ After a pull, `pipeline:optimize` writes incomplete frontend JSON, because the G
 | `venue_sources` | One row per review source and venue: link, rating, excerpt |
 | `pipeline.articles` | Collected articles, including full text |
 | `pipeline.google_lookups`, `pipeline.known_merges` | State the refine and merge steps need between runs |
+
+`venues` and `venue_sources` have row level security on and no policies, so Supabase's web API returns nothing from them. Code that connects with `DATABASE_URL` is not affected.
 
 The app should only read `venues` and `venue_sources`. A listed venue has `removed_at is null`, `score > 0` and `category <> 'exclude'`. Show `coalesce(google_lat, lat)` and `coalesce(google_lng, lng)`.
 

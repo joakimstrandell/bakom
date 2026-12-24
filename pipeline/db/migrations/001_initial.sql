@@ -1,6 +1,6 @@
 -- Working data for the pipeline lives in its own schema, so the app's role
 -- never needs access to it (articles hold full, partly paywalled, text).
-create schema pipeline;
+create schema if not exists pipeline;
 
 create table pipeline.articles (
   id           text primary key,
@@ -88,3 +88,8 @@ create table public.venue_sources (
   excerpt       text,
   primary key (venue_id, source)
 );
+
+-- Supabase can serve the public schema over its web API. Without policies, row
+-- level security keeps these tables closed there. The owner still has access.
+alter table public.venues enable row level security;
+alter table public.venue_sources enable row level security;
