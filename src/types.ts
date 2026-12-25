@@ -55,6 +55,14 @@ export type SourceRatings = {
   thatsup?: number | null; // 0-5 scale
 };
 
+/** A short word-for-word quote from a review. It must be shown with its source and link. */
+export type VenueQuote = {
+  source: "dn" | "svd" | "di" | "whiteguide" | "michelin" | "falstaff";
+  text: string;
+  url: string;
+  year?: number;
+};
+
 export type MetroRegion = "stockholm" | "gothenburg" | "malmo" | "sweden";
 
 export type Restaurant = {
@@ -82,6 +90,7 @@ export type Restaurant = {
   metroRegion?: MetroRegion; // stockholm, gothenburg, malmo, or sweden (rest)
   /** Google business status: "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERMANENTLY" */
   businessStatus?: string;
+  quotes?: VenueQuote[];
   // ── Pipeline-only fields (not in frontend JSON) ──
   slug?: string;
   image?: string;
