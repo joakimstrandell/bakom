@@ -1,4 +1,3 @@
-import "./lib/suggestionKey";
 import { I18nextProvider } from "react-i18next";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
