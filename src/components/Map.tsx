@@ -4,7 +4,7 @@ import L from "leaflet";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import { useEffect, useRef, useState } from "react";
-import type { Restaurant } from "../types";
+import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
@@ -76,7 +76,7 @@ const scoreIconCache: Record<string, L.Icon> = {};
 
 // ─── Marker Icon Factory ─────────────────────────────────────────
 
-function getMarkerIcon(r: Restaurant, isSelected: boolean = false): L.Icon {
+function getMarkerIcon(r: VenueSummary, isSelected: boolean = false): L.Icon {
   // All selected pins use the same black icon
   if (isSelected) {
     return selectedIcon;
@@ -171,7 +171,7 @@ function PanToSelected({
   clusterGroupRef,
   initialRestaurantId,
 }: {
-  restaurant: Restaurant | null;
+  restaurant: VenueSummary | null;
   rightSidebarWidth?: number;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clusterGroupRef: React.RefObject<any>;
@@ -247,10 +247,10 @@ function PanToSelected({
 // ─── Main Map Component ──────────────────────────────────────────
 
 type MapProps = {
-  restaurants: Restaurant[];
+  restaurants: VenueSummary[];
   userLocation: UserLocation;
-  selectedRestaurant?: Restaurant | null;
-  onSelectRestaurant?: (restaurant: Restaurant) => void;
+  selectedRestaurant?: VenueSummary | null;
+  onSelectRestaurant?: (restaurant: VenueSummary) => void;
   region: RegionFilter;
 };
 

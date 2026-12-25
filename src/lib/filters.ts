@@ -1,4 +1,4 @@
-import type { Restaurant, MichelinDistinction, WhiteGuideClassification } from "../types";
+import type { VenueSummary, MichelinDistinction, WhiteGuideClassification } from "../types";
 import { isOpen, opensToday, servesMeal, type MealType } from "./isOpen";
 
 // Range type for interval filters
@@ -68,7 +68,10 @@ function inRange(
  * Filter a list of restaurants by the given filter state.
  * Pure function — no side effects, easily testable.
  */
-export function filterRestaurants(restaurants: Restaurant[], filters: FilterState): Restaurant[] {
+export function filterRestaurants(
+  restaurants: VenueSummary[],
+  filters: FilterState
+): VenueSummary[] {
   const query = filters.searchQuery.toLowerCase().trim();
 
   return restaurants.filter((r) => {

@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { venueHead } from "../../lib/seo";
-import hotelData from "../../../pipeline/.data/optimized/hotels.frontend.json";
-import type { Restaurant } from "../../types";
-
-const hotels = hotelData as Restaurant[];
+import { loadVenueDetails } from "../../data/venues";
 
 export const Route = createFileRoute("/_map/h/$id")({
-  head: ({ params }) => {
-    const venue = hotels.find((r) => r.id === params.id);
-    return venueHead(venue, "hotel");
-  },
+  loader: ({ params }) => loadVenueDetails("hotels", params.id),
+  staleTime: Infinity,
+  head: ({ loaderData }) =>
+    venueHead(loaderData?.category === "hotels" ? loaderData.venue : undefined, "hotel"),
   component: () => null, // Layout handles everything
+  errorComponent: () => null, // Layout shows the message in the detail panel
 });

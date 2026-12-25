@@ -11,7 +11,7 @@ import {
   Trophy,
   ChevronDown,
 } from "lucide-react";
-import type { Restaurant, MichelinDistinction, HoursEntry } from "../types";
+import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { ScoreBadge } from "./ScoreBadge";
 import { StarDisplay, PipDisplay } from "./Ratings";
@@ -104,11 +104,18 @@ function SourceRating({
 // ─── Main Component ─────────────────────────────────────────────
 
 type RestaurantDetailProps = {
-  restaurant: Restaurant;
+  /** The list entry at first, then the complete venue once its details have loaded */
+  restaurant: VenueSummary & Partial<Restaurant>;
+  /** The details could not be loaded; the list entry is still shown */
+  detailsFailed?: boolean;
   onClose: () => void;
 };
 
-export default function RestaurantDetail({ restaurant, onClose }: RestaurantDetailProps) {
+export default function RestaurantDetail({
+  restaurant,
+  detailsFailed = false,
+  onClose,
+}: RestaurantDetailProps) {
   const { t } = useTranslation();
   const [hoursExpanded, setHoursExpanded] = useState(false);
   const r = restaurant;
@@ -118,7 +125,7 @@ export default function RestaurantDetail({ restaurant, onClose }: RestaurantDeta
   const nextOpen = !openStatus ? getNextOpenTime(r.hours ?? []) : null;
   const { ratings } = r;
 
-  const links = r.links;
+  const links = r.links ?? {};
   const hasRatings =
     (ratings.krogguiden != null && ratings.krogguiden > 0) ||
     (ratings.google != null && ratings.google > 0) ||
@@ -397,6 +404,12 @@ export default function RestaurantDetail({ restaurant, onClose }: RestaurantDeta
                 {r.phone}
               </a>
             </div>
+          )}
+
+          {detailsFailed && (
+            <p role="alert" className="text-sm text-muted-foreground">
+              {t("detail.load_error")}
+            </p>
           )}
 
           {/* Action buttons */}

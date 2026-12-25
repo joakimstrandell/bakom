@@ -2,8 +2,8 @@ import { useState, useMemo, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { MapPin, ArrowDownAZ, TrendingUp, Navigation } from "lucide-react";
-import type { Restaurant } from "../types";
-import type { DataMode } from "../routes/_map";
+import type { VenueSummary } from "../types";
+import type { DataMode } from "../data/categories";
 import { ScoreBadge } from "./ScoreBadge";
 import { calculateDistance, formatDistance } from "../lib/distance";
 
@@ -14,9 +14,9 @@ type SortOption = "name" | "score" | "distance";
 type UserLocation = { lat: number; lng: number } | null;
 
 type RestaurantListProps = {
-  restaurants: Restaurant[];
-  selectedRestaurant: Restaurant | null;
-  onSelectRestaurant: (restaurant: Restaurant) => void;
+  restaurants: VenueSummary[];
+  selectedRestaurant: VenueSummary | null;
+  onSelectRestaurant: (restaurant: VenueSummary) => void;
   userLocation?: UserLocation;
   locationDenied?: boolean;
   onRequestLocation?: () => Promise<boolean>;
@@ -107,7 +107,7 @@ export default function RestaurantList({
     enabled: mounted,
   });
 
-  const renderItem = (r: Restaurant, isSelected: boolean) => (
+  const renderItem = (r: VenueSummary, isSelected: boolean) => (
     <div className="flex items-start gap-3">
       <ScoreBadge score={r.bakomScore} size="sm" className="mt-0.5" />
       <div className="flex-1 min-w-0">
