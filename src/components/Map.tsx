@@ -1,13 +1,16 @@
-import { MapContainer, TileLayer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
+
+// Loads on its own, so the markers don't wait for the map library
+const Basemap = lazy(() => import("./Basemap"));
 
 // ─── Marker Constants ────────────────────────────────────────────
 
@@ -284,12 +287,12 @@ export default function Map({
     <MapContainer
       center={initialCenter}
       zoom={initialZoom}
+      maxZoom={18}
       style={{ height: "100%", width: "100%" }}
     >
-      <TileLayer
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, &copy; <a href="https://carto.com/">CARTO</a>'
-        url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png"
-      />
+      <Suspense fallback={null}>
+        <Basemap />
+      </Suspense>
 
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
       <FlyToRegion region={region} />
