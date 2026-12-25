@@ -1,5 +1,6 @@
 import type { Restaurant } from "../types";
-import i18n from "../i18n";
+import type { TFunction } from "i18next";
+import { cuisineLabel } from "./cuisines";
 
 const SITE_NAME = "Bakom";
 const BASE_URL = "https://bakom.se";
@@ -19,13 +20,9 @@ const PREFIX_MAP: Record<VenueType, string> = {
 };
 
 /** Generate SEO head config for the homepage */
-export function homeHead(): HeadConfig {
-  const t = i18n.t.bind(i18n);
+export function homeHead(t: TFunction): HeadConfig {
   const title = SITE_NAME;
-  const description = t("seo.home_description", {
-    defaultValue:
-      "Upptäck och jämför Sveriges bästa restauranger — betyg från Michelin, White Guide, Google och mer, samlade på ett ställe.",
-  });
+  const description = t("seo.restaurants");
 
   return {
     meta: [
@@ -41,29 +38,10 @@ export function homeHead(): HeadConfig {
   };
 }
 
-const LISTING_DEFAULTS: Record<string, { title: string; description: string }> = {
-  bars: {
-    title: "Barer",
-    description:
-      "Upptäck och jämför Sveriges bästa barer — betyg från Michelin, White Guide, Google och mer.",
-  },
-  fika: {
-    title: "Fika",
-    description:
-      "Upptäck och jämför Sveriges bästa caféer, bagerier och konditorier — betyg samlade på ett ställe.",
-  },
-  hotels: {
-    title: "Hotell",
-    description:
-      "Upptäck och jämför Sveriges bästa hotell — betyg från Michelin, White Guide och mer.",
-  },
-};
-
 /** Generate SEO head config for a listing page (bars, fika, hotels) */
-export function listingHead(type: "bars" | "fika" | "hotels"): HeadConfig {
-  const defaults = LISTING_DEFAULTS[type];
-  const title = `${defaults.title} | ${SITE_NAME}`;
-  const description = defaults.description;
+export function listingHead(type: "bars" | "fika" | "hotels", t: TFunction): HeadConfig {
+  const title = `${t(`header.${type}`)} | ${SITE_NAME}`;
+  const description = t(`seo.${type}`);
 
   return {
     meta: [
@@ -80,7 +58,11 @@ export function listingHead(type: "bars" | "fika" | "hotels"): HeadConfig {
 }
 
 /** Generate SEO head config for a venue detail page */
-export function venueHead(venue: Restaurant | undefined, type: VenueType): HeadConfig {
+export function venueHead(
+  venue: Restaurant | undefined,
+  type: VenueType,
+  t: TFunction
+): HeadConfig {
   if (!venue) {
     return { meta: [{ title: SITE_NAME }], links: [] };
   }
@@ -92,12 +74,12 @@ export function venueHead(venue: Restaurant | undefined, type: VenueType): HeadC
 
   // Build description from available data
   const parts: string[] = [];
-  if (venue.cuisine) parts.push(venue.cuisine);
+  if (venue.cuisine) parts.push(cuisineLabel(venue.cuisine, t));
   if (venue.address && venue.city) parts.push(`${venue.address}, ${venue.city}`);
   else if (venue.city) parts.push(venue.city);
-  if (venue.total) parts.push(`Bakom-poäng: ${venue.total.score}/100`);
-  if (venue.critics) parts.push(`Kritikerna: ${venue.critics.score}/100`);
-  if (venue.people) parts.push(`Folket: ${venue.people.score}/100`);
+  if (venue.total) parts.push(t("seo.total", { score: venue.total.score }));
+  if (venue.critics) parts.push(t("seo.critics", { score: venue.critics.score }));
+  if (venue.people) parts.push(t("seo.people", { score: venue.people.score }));
 
   const description = parts.join(" · ");
 

@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
+- The app in English, with a button in the header to switch language
 - Own component library in `src/ui`, built on UI SDK and CSS Modules
 - On phones: swipe to close place details, filters, search, feedback and the region menu
 - Place details open halfway on phones, with the map still usable

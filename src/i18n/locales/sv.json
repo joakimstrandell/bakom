@@ -44,23 +44,9 @@
     "sources_hint": "Tidningar, guider och besökare",
     "lowest": "{{name}}, lägst",
     "highest": "{{name}}, högst",
-    "show": "Visa {{count}} ställen",
+    "show_one": "Visa {{count}} ställe",
+    "show_other": "Visa {{count}} ställen",
     "clear_short": "Rensa"
-  },
-  "cuisines": {
-    "Crossover": "Crossover",
-    "Frankrike": "Franskt",
-    "Asien": "Asiatiskt",
-    "Italien": "Italienskt",
-    "Klassiskt": "Klassiskt",
-    "Amerika": "Amerikanskt",
-    "Spanien": "Spanskt",
-    "Fokus på fisk": "Fisk & Skaldjur",
-    "Veganskt": "Veganskt",
-    "Mellanöstern": "Mellanöstern",
-    "Latinamerika": "Latinamerikanskt",
-    "Mexikanskt": "Mexikanskt",
-    "Fokus på kött": "Kött"
   },
   "whiteguide": {
     "recommended": "Rekommenderad",
@@ -168,10 +154,6 @@
     "show": "Visa min plats",
     "here": "Du är här"
   },
-  "language": {
-    "en": "English",
-    "sv": "Svenska"
-  },
   "search": {
     "placeholder": "Namn, kök eller adress",
     "no_results": "Inga träffar"
@@ -194,5 +176,14 @@
   "map": {
     "zoom_in": "Zooma in",
     "zoom_out": "Zooma ut"
+  },
+  "seo": {
+    "restaurants": "Upptäck och jämför Sveriges bästa restauranger — betyg från Michelin, White Guide, Google och mer, samlade på ett ställe.",
+    "bars": "Upptäck och jämför Sveriges bästa barer — betyg från Michelin, White Guide, Google och mer.",
+    "fika": "Upptäck och jämför Sveriges bästa caféer, bagerier och konditorier — betyg samlade på ett ställe.",
+    "hotels": "Upptäck och jämför Sveriges bästa hotell — betyg från Michelin, White Guide och mer.",
+    "total": "Bakom-poäng: {{score}}/100",
+    "critics": "Kritikerna: {{score}}/100",
+    "people": "Folket: {{score}}/100"
   }
 }

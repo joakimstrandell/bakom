@@ -1,11 +1,12 @@
-import { Outlet, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
-import i18n from "../i18n";
+import type { i18n } from "i18next";
+import { useTranslation } from "react-i18next";
 import "../ui/styles/index.css";
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ i18n: i18n }>()({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
@@ -43,10 +44,10 @@ function RootComponent() {
 }
 
 function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
-  const lang = i18n.language || "en";
+  const { i18n } = useTranslation();
 
   return (
-    <html lang={lang} suppressHydrationWarning>
+    <html lang={i18n.language} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>

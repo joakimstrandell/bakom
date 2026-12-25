@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useMap } from "react-leaflet";
 import L from "leaflet";
 import type { ExpressionSpecification, StyleSpecification } from "maplibre-gl";
@@ -11,15 +12,15 @@ const STYLE_URL = "https://tiles.openfreemap.org/styles/positron";
 const ATTRIBUTION =
   '<a href="https://openfreemap.org">OpenFreeMap</a> <a href="https://www.openmaptiles.org/">&copy; OpenMapTiles</a> <a href="https://www.openstreetmap.org/copyright">&copy; OpenStreetMap</a>';
 
-/** The style shows English names, such as Gothenburg. This prefers the Swedish ones. */
-function withSwedishNames(style: StyleSpecification): StyleSpecification {
+/** Names in the language of the app. The style itself adds local names in other alphabets. */
+function withNames(style: StyleSpecification, language: string): StyleSpecification {
   const layers = style.layers.map((layer) => {
     if (layer.type !== "symbol") return layer;
     const text = layer.layout?.["text-field"];
     if (!JSON.stringify(text)?.includes("name_en")) return layer;
     const name: ExpressionSpecification = [
       "coalesce",
-      ["get", "name:sv"],
+      ["get", `name:${language}`],
       ["get", "name:latin"],
       ["get", "name"],
     ];
@@ -31,6 +32,7 @@ function withSwedishNames(style: StyleSpecification): StyleSpecification {
 /** The background map, drawn below the markers. */
 export default function Basemap() {
   const map = useMap();
+  const { language } = useTranslation().i18n;
 
   useEffect(() => {
     let layer: L.MaplibreGL | undefined;
@@ -44,7 +46,7 @@ export default function Basemap() {
       .then((style: StyleSpecification) => {
         if (cancelled) return;
         layer = L.maplibreGL({
-          style: withSwedishNames(style),
+          style: withNames(style, language),
           attributionControl: { customAttribution: ATTRIBUTION },
         }).addTo(map);
       })
@@ -55,7 +57,7 @@ export default function Basemap() {
       cancelled = true;
       layer?.remove();
     };
-  }, [map]);
+  }, [map, language]);
 
   return null;
 }

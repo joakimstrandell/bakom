@@ -3,6 +3,7 @@
     --control-fg: var(--color-text-muted);
     flex: 1 1 auto;
     justify-content: flex-start;
+    position: relative;
     max-width: 15rem;
     padding: 0 var(--space-3);
   }
@@ -15,6 +16,18 @@
   @media (max-width: 1023px) {
     .shortcut {
       display: none;
+    }
+  }
+
+  /* Leave room for the longest area name and the buttons after the search */
+  @media (max-width: 479px) {
+    .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
     }
   }
 }

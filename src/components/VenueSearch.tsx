@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
+import { cuisineLabel } from "../lib/cuisines";
 import type { RankedVenue } from "../lib/sorting";
 import {
   Button,
@@ -33,7 +34,7 @@ export function VenueSearch({ venues, onSelect }: VenueSearchProps) {
         render={<Button variant="outline" className={styles.trigger} />}
       >
         <Search aria-hidden />
-        <span>{t("header.search")}</span>
+        <span className={styles.label}>{t("header.search")}</span>
         <DialogShortcut className={styles.shortcut} />
       </DialogTrigger>
       <DialogContent initialFocus="input">
@@ -60,10 +61,10 @@ function Results({ venues, onSelect }: VenueSearchProps) {
       venues.map((venue) => ({
         value: venue.id,
         label: venue.name,
-        text: `${venue.name} ${venue.cuisine ?? ""} ${venue.address}`.toLowerCase(),
+        text: `${venue.name} ${venue.cuisine ?? ""} ${cuisineLabel(venue.cuisine, t)} ${venue.address}`.toLowerCase(),
         venue,
       })),
-    [venues]
+    [venues, t]
   );
   const matches = useMemo(() => {
     const text = query.toLowerCase().trim();

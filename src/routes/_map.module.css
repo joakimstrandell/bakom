@@ -87,11 +87,13 @@
     --panel-width: 24rem;
   }
 
-  @media (max-width: 1023px) and (min-width: 768px) {
+  @media (max-width: 1199px) and (min-width: 768px) {
     .header {
       grid-template-columns: auto auto auto 1fr;
     }
+  }
 
+  @media (max-width: 1023px) and (min-width: 768px) {
     .list {
       width: 18rem;
     }

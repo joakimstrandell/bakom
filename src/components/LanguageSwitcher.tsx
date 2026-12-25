@@ -1,20 +1,36 @@
 import { useTranslation } from "react-i18next";
-import { Globe } from "lucide-react";
-import { Button } from "../ui";
+import { useRouter } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { currentLanguage } from "../i18n";
+import { saveLanguageFn } from "../i18n/language";
+import { IconButton } from "../ui";
 
-export default function LanguageSwitcher() {
+/** Switches between Swedish and English. Named in the language it switches to. */
+export function LanguageSwitcher() {
   const { i18n } = useTranslation();
-  const swedish = i18n.language === "sv";
+  const router = useRouter();
+  const saveLanguage = useServerFn(saveLanguageFn);
+  const next = currentLanguage(i18n) === "sv" ? "en" : "sv";
+
+  const change = async () => {
+    await i18n.changeLanguage(next);
+    // Page titles are made by the routes, not by components
+    router.invalidate();
+    try {
+      await saveLanguage({ data: next });
+    } catch (error) {
+      // The choice lasts until the page is closed
+      console.error("Could not save the language:", error);
+    }
+  };
 
   return (
-    <Button
-      variant="outline"
-      size="sm"
-      onClick={() => i18n.changeLanguage(swedish ? "en" : "sv")}
-      title={swedish ? "Switch to English" : "Byt till svenska"}
+    <IconButton
+      label={next === "en" ? "Switch to English" : "Byt till svenska"}
+      lang={next}
+      onClick={change}
     >
-      <Globe aria-hidden />
-      {swedish ? "EN" : "SV"}
-    </Button>
+      {next.toUpperCase()}
+    </IconButton>
   );
 }

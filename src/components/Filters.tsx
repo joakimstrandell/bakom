@@ -5,6 +5,7 @@ import type { MichelinDistinction, WhiteGuideClassification } from "../types";
 import type { DataMode } from "../data/categories";
 import { RANGE_DEFAULTS } from "../hooks/useFilters";
 import type { FilterState, FilterAction, RangeFilterKey } from "../hooks/useFilters";
+import { cuisineLabel } from "../lib/cuisines";
 import type { MealType } from "../lib/isOpen";
 import { isRangeActive, type AvailabilityFilter } from "../lib/filters";
 import type { ScoreKind } from "../lib/sorting";
@@ -218,7 +219,7 @@ export default function Filters({
                 value={key}
                 onPressedChange={() => dispatch({ type: "TOGGLE_CUISINE", payload: key })}
               >
-                {key}
+                {cuisineLabel(key, t)}
               </Chip>
             ))}
           </ChipSection>

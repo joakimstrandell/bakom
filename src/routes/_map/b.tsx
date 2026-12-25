@@ -2,6 +2,6 @@ import { createFileRoute } from "@tanstack/react-router";
 import { listingHead } from "../../lib/seo";
 
 export const Route = createFileRoute("/_map/b")({
-  head: () => listingHead("bars"),
+  head: ({ match }) => listingHead("bars", match.context.i18n.t),
   component: () => null, // Layout handles everything
 });
