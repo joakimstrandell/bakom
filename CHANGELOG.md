@@ -25,6 +25,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The map keeps the chosen place in the part a panel doesn't cover
 
 ### Fixed
+- Place details opened at full height on iPhones when tapping a place on the map
 - Place details on phones lagged when dragged, couldn't be swiped on an iPhone, and opened at full height before jumping to half
 - The dimmed page behind drawers and sheets flickered on phones
 - The filter button was cut off on phones

@@ -114,6 +114,21 @@ function getMarkerIcon(r: RankedVenue, isSelected: boolean = false): L.Icon {
 
 type UserLocation = { lat: number; lng: number } | null;
 
+/**
+ * Leaflet focuses the map when it is pressed. Safari scrolls to a newly focused element a
+ * moment later, and by then the place drawer has the focus, so it scrolled that to full height.
+ */
+function FocusWithoutScrolling() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    container.focus = () => HTMLElement.prototype.focus.call(container, { preventScroll: true });
+  }, [map]);
+
+  return null;
+}
+
 /** Flies to the user's location when it changes */
 function FlyToUser({ location }: { location: UserLocation }) {
   const map = useMap();
@@ -302,6 +317,7 @@ export default function Map({
 
       <ZoomControl zoomInTitle={t("map.zoom_in")} zoomOutTitle={t("map.zoom_out")} />
 
+      <FocusWithoutScrolling />
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
       <FlyToRegion region={region} />
       <FlyToUser location={userLocation} />
