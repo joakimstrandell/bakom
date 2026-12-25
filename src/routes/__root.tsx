@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 import { Analytics } from "@vercel/analytics/react";
 import { SpeedInsights } from "@vercel/speed-insights/react";
 import i18n from "../i18n";
-import "../index.css";
+import "../ui/styles/index.css";
 
 export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
     ],
     links: [
       {
@@ -21,8 +21,13 @@ export const Route = createRootRoute({
         href: "https://fonts.googleapis.com",
       },
       {
+        rel: "preconnect",
+        href: "https://fonts.gstatic.com",
+        crossOrigin: "anonymous",
+      },
+      {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400..700;1,9..40,400&family=Fraunces:opsz,wght@9..144,600&display=swap",
       },
     ],
   }),
@@ -41,11 +46,11 @@ function RootDocument({ children }: Readonly<{ children: ReactNode }>) {
   const lang = i18n.language || "en";
 
   return (
-    <html lang={lang} suppressHydrationWarning className="light">
+    <html lang={lang} suppressHydrationWarning>
       <head>
         <HeadContent />
       </head>
-      <body className="m-0 font-sans antialiased">
+      <body>
         {children}
         <Scripts />
         <Analytics />

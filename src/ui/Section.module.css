@@ -1,0 +1,12 @@
+@layer components {
+  .section {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding: var(--space-5);
+  }
+
+  .section + .section {
+    border-top: 1px solid var(--color-divider);
+  }
+}

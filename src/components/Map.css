@@ -1,0 +1,39 @@
+/*
+ * Leaflet makes its own elements, so these are plain class names and not a module.
+ * No layer: Leaflet's stylesheet has none either, and would win over one.
+ */
+.leaflet-container {
+  font-family: var(--font-sans);
+}
+
+.custom-cluster-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid rgb(255 255 255 / 0.9);
+  border-radius: 50%;
+  background: var(--color-cluster);
+  box-shadow: var(--shadow-md);
+}
+
+.custom-cluster-icon span {
+  color: #fff;
+  font-size: var(--text-sm);
+  font-weight: 600;
+  line-height: 1;
+}
+
+.custom-cluster-icon.custom-cluster-small {
+  background: var(--color-cluster-small);
+  box-shadow: var(--shadow-sm);
+}
+
+.custom-cluster-icon.custom-cluster-small span {
+  font-size: var(--text-xs);
+}
+
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+  border-radius: var(--radius-md);
+}

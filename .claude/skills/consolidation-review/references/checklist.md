@@ -2,45 +2,38 @@
 
 ## 1. CSS Consolidation
 
-### Custom CSS that should be Tailwind
-- [ ] Check `src/index.css` for custom classes
-- [ ] Any `.class-name { ... }` definitions should be questioned
-- [ ] Keep only: CSS that manipulates DOM outside React (e.g., Leaflet clusters)
+### Tokens and presets
+- [ ] Raw colors, sizes or shadows where a token in `src/ui/styles/tokens.css` exists
+- [ ] Rules in a component that repeat a preset in `src/ui/presets/` = use `composes`
+- [ ] The same look in 2+ library components = make it a preset
+- [ ] Every module is in a layer: `presets`, `components` or `app`
+- [ ] Classes no component uses
 
 ### Inline styles
-- [ ] Search for `style={{` - should rarely be needed with Tailwind
+- [ ] Search for `style={{` - should rarely be needed
 - [ ] Exception: dynamic values from data (transforms, positions)
 
 ## 2. UI Consistency
 
-### Border colors
-- [ ] Grep for `border-black/` and `border-white/`
-- [ ] Should use consistent opacity (prefer `/6` for subtle borders)
-- [ ] Every light border needs a `dark:` variant
+### Library use
+- [ ] A bare `<button>`, `<input>` or `<select>` in `src/components/` = use the library
+- [ ] `@ui-sdk/react` imported outside `src/ui/` = wrap it in the library
+- [ ] The same styling added to a library component in 3+ places = add a variant
 
-### Dark mode coverage
-- [ ] Grep for `bg-white` without `dark:bg-`
-- [ ] Grep for `text-black` without `dark:text-`
-- [ ] Grep for `ring-black` without `dark:ring-`
-
-### Repeated button patterns
-- [ ] Same button styling in 3+ places = extract component
-- [ ] Check: icon buttons, filter chips, overlay buttons, toggle buttons
-
-### Section headers
-- [ ] Grep for `uppercase` + `text-xs` + `font-` combinations
-- [ ] Should be consistent or extracted to component
+### Accessibility
+- [ ] `onPointerDown` used for a press = `onClick`
+- [ ] Icon-only controls without a label
+- [ ] `outline: none` without another focus style
 
 ## 3. Component Extraction
 
 ### Extraction signals
-- [ ] Same className string repeated 3+ times
 - [ ] Same JSX structure with different content
 - [ ] Components over 200 lines with extractable sections
 
 ### Folder conventions
-- [ ] `src/components/ui/` = shadcn only (installed via `npx shadcn@latest add`)
-- [ ] Custom components go in `src/components/*.tsx`
+- [ ] Reusable, knows nothing about venues = `src/ui/`
+- [ ] App components go in `src/components/*.tsx`
 
 ## 4. React Lifecycle
 

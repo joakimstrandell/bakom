@@ -35,6 +35,6 @@ The **Bakom Score** (0–100) aggregates ratings from Michelin, White Guide, SvD
 
 ## Tech Stack
 
-- **Frontend**: TanStack Start, React 19, Leaflet, Tailwind CSS, Radix UI
+- **Frontend**: TanStack Start, React 19, Leaflet, UI SDK, CSS Modules
 - **Analytics**: Vercel Analytics + Speed Insights
 - **Build**: Vite, Nitro

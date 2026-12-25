@@ -1,9 +1,9 @@
 {
   "app": {
-    "title": "Bakom - Sweden's Best Restaurants"
+    "title": "Bakom – Sweden's best places"
   },
   "header": {
-    "search": "Search restaurant...",
+    "search": "Search",
     "feedback": "Feedback",
     "filter": "Filter",
     "close": "Close",
@@ -12,18 +12,15 @@
     "restaurants": "Restaurants",
     "bars": "Bars",
     "fika": "Fika",
-    "hotels": "Hotels"
+    "hotels": "Hotels",
+    "categories": "Category",
+    "region": "Area",
+    "filter_active": "Filter, {{count}} active"
   },
   "regions": {
     "all": "Sweden",
     "stockholm": "Stockholm",
     "gothenburg": "Gothenburg",
-    "malmo": "Malmö"
-  },
-  "regions_short": {
-    "all": "Sweden",
-    "stockholm": "Sthlm",
-    "gothenburg": "Gbg",
     "malmo": "Malmö"
   },
   "filters": {
@@ -42,7 +39,13 @@
     "mealType": "Meal",
     "breakfast": "Breakfast",
     "lunch": "Lunch",
-    "dinner": "Dinner"
+    "dinner": "Dinner",
+    "sources": "Ratings by source",
+    "sources_hint": "Newspapers, guides and visitors",
+    "lowest": "{{name}}, lowest",
+    "highest": "{{name}}, highest",
+    "show": "Show {{count}} places",
+    "clear_short": "Clear"
   },
   "cuisines": {
     "Crossover": "Crossover",
@@ -78,16 +81,17 @@
     "sort_name": "Sort by name",
     "sort_score": "Sort by score",
     "sort_distance": "Sort by distance",
-    "empty": "No restaurants match your filters",
+    "empty": "No places match your filters",
     "rank_sweden": "#{{rank}} Sweden",
-    "rank_region": "#{{rank}} {{region}}"
+    "rank_region": "#{{rank}} {{region}}",
+    "sort": "Sort by",
+    "by_score": "Score",
+    "by_name": "Name",
+    "by_distance": "Distance"
   },
   "detail": {
     "ratings": "Ratings",
     "hours": "Opening hours",
-    "address": "Address",
-    "phone": "Phone",
-    "price": "Price range",
     "directions": "Directions",
     "website": "Website",
     "rank_sweden": "#{{rank}} in Sweden",
@@ -100,17 +104,18 @@
     "closed": "Closed",
     "opens_at": "Opens at {{time}}",
     "opens_day": "Opens {{day}} {{time}}",
-    "load_error": "Could not load all details. Close and reopen the place to try again."
+    "load_error": "Could not load all details. Close and reopen the place to try again.",
+    "close": "Close",
+    "resize": "Resize",
+    "top50": "Top 50",
+    "score": "Bakom Score {{score}} of 100",
+    "no_score": "No Bakom Score"
   },
   "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   "days_short": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   "load_error": {
     "message": "Could not load the places. Check your connection and try again.",
     "reload": "Reload"
-  },
-  "status": {
-    "open": "Open now",
-    "closed": "Closed"
   },
   "feedback": {
     "title": "Send feedback",
@@ -126,7 +131,8 @@
     "sending": "Sending...",
     "success_title": "Thank you for your feedback!",
     "success_message": "We appreciate you reaching out.",
-    "error": "Something went wrong"
+    "error": "Something went wrong",
+    "required": "(required)"
   },
   "location": {
     "not_supported": "Geolocation is not supported by your browser.",
@@ -135,15 +141,34 @@
     "timeout": "Location request timed out.",
     "error": "Could not get your location.",
     "update": "Update location",
-    "show": "Show my location"
+    "show": "Show my location",
+    "here": "You are here"
   },
   "language": {
     "en": "English",
     "sv": "Svenska"
   },
   "search": {
-    "placeholder": "Search restaurants...",
-    "no_results": "No restaurants found.",
-    "restaurants": "Restaurants"
+    "placeholder": "Name, cuisine or address",
+    "no_results": "No matches"
+  },
+  "michelin": {
+    "selected": "Selected",
+    "bib_gourmand": "Bib Gourmand",
+    "1_star": "1 star",
+    "2_star": "2 stars",
+    "3_star": "3 stars",
+    "1_key": "1 key",
+    "2_key": "2 keys",
+    "3_key": "3 keys"
+  },
+  "price": {
+    "budget": "Budget",
+    "mellan": "Mid-range",
+    "lyx": "Upscale"
+  },
+  "map": {
+    "zoom_in": "Zoom in",
+    "zoom_out": "Zoom out"
   }
 }

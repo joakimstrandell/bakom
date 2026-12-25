@@ -1,0 +1,30 @@
+@layer app {
+  .stars {
+    display: inline-flex;
+    color: var(--color-star);
+  }
+
+  .stars [data-fill="half"] {
+    opacity: 0.5;
+  }
+
+  .stars [data-fill="empty"] {
+    color: var(--color-star-empty);
+  }
+
+  .pips {
+    display: inline-flex;
+    gap: 2px;
+  }
+
+  .pips > span {
+    width: 0.4375rem;
+    height: 0.4375rem;
+    border-radius: var(--radius-full);
+    background: var(--color-star-empty);
+  }
+
+  .pips > [data-filled] {
+    background: var(--color-accent);
+  }
+}

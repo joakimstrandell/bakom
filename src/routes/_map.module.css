@@ -1,0 +1,147 @@
+@layer app {
+  .app {
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    overflow: hidden;
+  }
+
+  .header {
+    position: relative;
+    z-index: var(--z-header);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-2) var(--space-4);
+    border-bottom: 1px solid var(--color-divider);
+    background: var(--color-surface);
+  }
+
+  .header > :first-child {
+    position: absolute;
+  }
+
+  .header > button {
+    justify-self: start;
+  }
+
+  .tools {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--space-2);
+    min-width: 0;
+  }
+
+  .filterButton {
+    position: relative;
+  }
+
+  .filterCount {
+    position: absolute;
+    top: -0.25rem;
+    right: -0.25rem;
+    box-shadow: 0 0 0 2px var(--color-surface);
+  }
+
+  .main {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .list {
+    flex-shrink: 0;
+    width: 21rem;
+    border-inline-end: 1px solid var(--color-divider);
+    background: var(--color-surface);
+  }
+
+  .map {
+    position: relative;
+    flex: 1;
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .mapPlaceholder {
+    height: 100%;
+    background: var(--color-surface-sunken);
+  }
+
+  .locate {
+    position: absolute;
+    right: var(--space-4);
+    bottom: var(--space-8);
+    z-index: var(--z-map-controls);
+  }
+
+  .viewToggle {
+    display: none;
+  }
+
+  .panel {
+    --panel-width: 24rem;
+  }
+
+  @media (max-width: 1023px) and (min-width: 768px) {
+    .list {
+      width: 18rem;
+    }
+  }
+
+  @media (max-width: 767px) {
+    .header {
+      grid-template-columns: auto 1fr;
+      gap: var(--space-2);
+      padding: var(--space-2) var(--space-3);
+    }
+
+    .categories {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      overflow-x: auto;
+    }
+
+    .list {
+      position: absolute;
+      inset: 0;
+      z-index: var(--z-list);
+      width: auto;
+      border: 0;
+      transition:
+        translate var(--duration-base) var(--ease-out),
+        visibility var(--duration-base);
+    }
+
+    /* Hidden, not just moved away, so Tab and screen readers skip it */
+    .main[data-view="map"] .list {
+      translate: -100%;
+      visibility: hidden;
+    }
+
+    .viewToggle {
+      position: absolute;
+      bottom: calc(var(--space-8) + env(safe-area-inset-bottom));
+      left: 50%;
+      z-index: var(--z-list);
+      display: inline-flex;
+      translate: -50%;
+      box-shadow: var(--shadow-lg);
+    }
+  }
+
+  .error {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-4);
+    height: 100dvh;
+    padding: var(--space-6);
+    text-align: center;
+  }
+}

@@ -1,0 +1,132 @@
+@layer app {
+  .intro {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .names {
+    min-width: 0;
+  }
+
+  .ranks {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .actions > * {
+    flex: 1 1 8rem;
+  }
+
+  .contacts {
+    gap: 0;
+    padding-block: var(--space-2);
+  }
+
+  .contact {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    min-height: var(--control-md);
+  }
+
+  .contact > svg:first-child {
+    width: 1rem;
+    height: 1rem;
+    color: var(--color-text-muted);
+  }
+
+  a.contact:hover > span {
+    text-decoration: underline;
+  }
+
+  .open {
+    font-weight: 600;
+    color: var(--color-positive);
+  }
+
+  .closed {
+    font-weight: 600;
+    color: var(--color-negative);
+  }
+
+  .hours {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-1) 0 var(--space-3) 1.75rem;
+    color: var(--color-text-muted);
+  }
+
+  .hours > div {
+    display: flex;
+  }
+
+  .hours > div:first-child {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+
+  .hours dt {
+    width: 6rem;
+    text-transform: capitalize;
+  }
+
+  .ratings {
+    display: flex;
+    flex-direction: column;
+  }
+
+  .rating {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    min-height: 2.25rem;
+  }
+
+  .rating dt {
+    color: var(--color-text-muted);
+  }
+
+  .rating dt a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 1.5rem;
+  }
+
+  .rating dt a:hover {
+    color: var(--color-text);
+    text-decoration: underline;
+  }
+
+  .rating dt svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
+  .rating dd {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .count {
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+
+  .michelin {
+    color: var(--color-negative);
+  }
+}

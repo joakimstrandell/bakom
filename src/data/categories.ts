@@ -4,6 +4,20 @@ export const DATA_MODES = ["restaurants", "bars", "fika", "hotels"] as const;
 
 export type DataMode = (typeof DATA_MODES)[number];
 
+export const CATEGORY_ROUTES = {
+  restaurants: "/",
+  bars: "/b",
+  fika: "/f",
+  hotels: "/h",
+} as const satisfies Record<DataMode, string>;
+
+export const VENUE_ROUTES = {
+  restaurants: "/r/$id",
+  bars: "/b/$id",
+  fika: "/f/$id",
+  hotels: "/h/$id",
+} as const satisfies Record<DataMode, string>;
+
 export function isDataMode(value: string): value is DataMode {
   return (DATA_MODES as readonly string[]).includes(value);
 }

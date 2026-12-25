@@ -12,7 +12,15 @@ import type { MealType } from "../lib/isOpen";
 
 // ─── Action Types ────────────────────────────────────────────────
 
-export type RangeFilterKey = "bakomScore" | "krogguiden" | "google" | "svd" | "di" | "falstaff" | "thatsup" | "dn";
+export type RangeFilterKey =
+  | "bakomScore"
+  | "krogguiden"
+  | "google"
+  | "svd"
+  | "di"
+  | "falstaff"
+  | "thatsup"
+  | "dn";
 
 export type FilterAction =
   | { type: "TOGGLE_CUISINE"; payload: string }
@@ -106,7 +114,7 @@ function filterReducer(state: FilterState, action: FilterAction): FilterState {
 
 // ─── Default Range Bounds (for checking if filter is active) ────
 
-const RANGE_DEFAULTS: Record<RangeFilterKey, { min: number; max: number }> = {
+export const RANGE_DEFAULTS: Record<RangeFilterKey, { min: number; max: number }> = {
   bakomScore: { min: 0, max: 100 },
   krogguiden: { min: 0, max: 5 },
   google: { min: 0, max: 5 },

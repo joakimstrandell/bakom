@@ -1,0 +1,53 @@
+@layer components {
+  .button {
+    composes: control from "./presets/control.module.css";
+  }
+
+  .solid {
+    --control-bg: var(--color-accent);
+    --control-bg-hover: var(--color-accent-hover);
+    --control-fg: var(--color-text-on-accent);
+  }
+
+  .outline {
+    --control-bg: var(--color-surface);
+    --control-bg-hover: var(--color-surface-sunken);
+    --control-border: var(--color-border);
+  }
+
+  .ghost {
+    --control-fg: var(--color-text-muted);
+  }
+
+  .ghost:hover,
+  .ghost[aria-expanded="true"] {
+    --control-fg: var(--color-text);
+  }
+
+  .floating {
+    composes: floating from "./presets/surface.module.css";
+    --control-bg: var(--color-surface-raised);
+    --control-bg-hover: var(--color-surface-sunken);
+    --control-border: var(--color-divider);
+  }
+
+  .sm {
+    --control-height: var(--control-sm);
+    --control-padding: var(--space-3);
+    --control-icon: 1rem;
+  }
+
+  .md {
+    --control-height: var(--control-md);
+  }
+
+  .lg {
+    --control-height: var(--control-lg);
+    --control-padding: var(--space-5);
+  }
+
+  .icon {
+    --control-padding: 0;
+    width: var(--control-height);
+  }
+}

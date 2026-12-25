@@ -5,6 +5,28 @@ All notable changes to Bakom will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+- Own component library in `src/ui`, built on UI SDK and CSS Modules
+- On phones: swipe to close place details, filters, search, feedback and the region menu
+- Place details open halfway on phones, with the map still usable
+- The filter button on phones shows how many places match
+- Message and a clear button when no place matches the filters
+- Places in the list are links, so they open in new tabs
+
+### Changed
+- Tailwind CSS, shadcn/ui, Radix UI and cmdk are gone
+- Place details show score, directions and website first
+- Score filters per source are folded away until needed
+- The map keeps the chosen place in the part a panel doesn't cover
+
+### Fixed
+- The filter button was cut off on phones
+- Keyboard and screen reader use, contrast, pinch zoom and small touch targets
+- `pnpm dev` failed with a 500 error
+- The page was sometimes rebuilt on load because the map differed between server and browser
+
 ## [0.5.0] - 2026-03-18
 
 ### Added

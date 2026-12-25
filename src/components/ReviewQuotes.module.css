@@ -1,0 +1,26 @@
+@layer app {
+  .quote {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-3);
+    border-inline-start: 2px solid var(--color-border);
+    line-height: 1.6;
+  }
+
+  .quote a {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-height: 1.5rem;
+  }
+
+  .quote a:hover {
+    text-decoration: underline;
+  }
+
+  .quote svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+}

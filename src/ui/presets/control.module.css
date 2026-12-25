@@ -1,0 +1,56 @@
+/*
+ * Anything you press. Variants set the --control-* tokens and leave the rules alone.
+ *   composes: control from "./presets/control.module.css";
+ */
+@layer presets {
+  .control {
+    --control-height: var(--control-md);
+    --control-padding: var(--space-4);
+    --control-radius: var(--radius-full);
+    --control-bg: transparent;
+    --control-bg-hover: var(--color-hover);
+    --control-fg: var(--color-text);
+    --control-border: transparent;
+    --control-icon: 1.125rem;
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    min-height: var(--control-height);
+    padding: 0 var(--control-padding);
+    border: 1px solid var(--control-border);
+    border-radius: var(--control-radius);
+    background: var(--control-bg);
+    color: var(--control-fg);
+    font-size: var(--text-md);
+    font-weight: 500;
+    line-height: 1.2;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    transition:
+      background-color var(--duration-fast),
+      border-color var(--duration-fast),
+      color var(--duration-fast),
+      box-shadow var(--duration-fast);
+  }
+
+  .control > svg {
+    width: var(--control-icon);
+    height: var(--control-icon);
+  }
+
+  .control[data-disabled],
+  .control:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+
+  @media (hover: hover) {
+    .control:hover:not([data-disabled], :disabled) {
+      background: var(--control-bg-hover);
+    }
+  }
+}
