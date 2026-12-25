@@ -3,10 +3,14 @@
     composes: backdrop from "./presets/surface.module.css";
     position: fixed;
     inset: 0;
+  }
+
+  /* As a sheet, UI SDK moves the opacity along with the finger, and a transition would lag */
+  .backdrop:has(~ [data-presentation="dialog"]) {
     transition: opacity var(--duration-base);
   }
 
-  .backdrop:is([data-starting-style], [data-ending-style]) {
+  .backdrop:has(~ [data-presentation="dialog"]):is([data-starting-style], [data-ending-style]) {
     opacity: 0;
   }
 
@@ -37,10 +41,6 @@
   .content[data-presentation="dialog"]:is([data-starting-style], [data-ending-style]) {
     opacity: 0;
     translate: 0 0.75rem;
-  }
-
-  .content[data-presentation="dialog"]::after {
-    display: none;
   }
 
   .content[data-presentation="sheet"] {

@@ -22,6 +22,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The map keeps the chosen place in the part a panel doesn't cover
 
 ### Fixed
+- The dimmed page behind drawers and sheets flickered on phones
 - The filter button was cut off on phones
 - Keyboard and screen reader use, contrast, pinch zoom and small touch targets
 - `pnpm dev` failed with a 500 error
