@@ -12,6 +12,11 @@
     line-height: 1;
   }
 
+  /* The score scale is dark enough for white at every score, see lib/colors.ts */
+  .scored {
+    color: #fff;
+  }
+
   .md {
     width: 2.25rem;
     height: 2.25rem;
