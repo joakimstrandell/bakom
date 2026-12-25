@@ -12,7 +12,8 @@ export function getRouter() {
     routeTree,
     context: { i18n },
     Wrap: ({ children }) => <I18nextProvider i18n={i18n}>{children}</I18nextProvider>,
-    scrollRestoration: true,
+    // The list stays in place between pages, and restoring would also scroll the place drawer
+    scrollRestoration: false,
     // The server rendered the page with a list that is not in the HTML, so the browser
     // needs its own copy before React takes over. The layout reports a failed load.
     hydrate: async () => {
