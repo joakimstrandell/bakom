@@ -147,6 +147,7 @@
     "venue_placeholder": "For example a link or an address",
     "submit": "Send suggestion",
     "success_title": "Thanks for the suggestion!",
+    "saved_message": "It has been saved.",
     "success_message": "It is reviewed tonight. If it checks out, the change shows in the app the day after."
   },
   "location": {

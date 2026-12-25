@@ -147,6 +147,7 @@
     "venue_placeholder": "Till exempel en länk eller adress",
     "submit": "Skicka förslag",
     "success_title": "Tack för förslaget!",
+    "saved_message": "Det är sparat.",
     "success_message": "Det granskas i natt. Stämmer det syns ändringen i appen dagen efter."
   },
   "location": {

@@ -8,4 +8,10 @@ People can suggest a change to a place at the bottom of its details, and a new p
 
 Sending needs `DATABASE_URL`. Without it, the form shows an error.
 
-There is no login, so anyone can send. The database accepts at most 50 suggestions a day. Claude reviews them every night against sources, and the next data update carries out what it accepts. That part, with its safeguards and how to undo a change, is in `docs/suggestions.md` in the private repository bakom-data.
+## Who gets a review
+
+There is no login, so anyone can send, and all of it is saved. Only suggestions sent with a known key are reviewed: Claude reads them every night, checks them against sources, and the next data update carries out what it accepts.
+
+Opening the app once with `#key=…` at the end of the address saves the key in that browser (`src/lib/suggestionKey.ts`). The database compares it with a stored hash. Never put a key in this repository.
+
+The review, its safeguards, how to add a key and how to undo a change are described in `docs/suggestions.md` in the private repository bakom-data.

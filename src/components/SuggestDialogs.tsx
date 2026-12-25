@@ -2,6 +2,7 @@
 import { useTranslation } from "react-i18next";
 import { PencilLine, Plus } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { getSuggestionKey } from "../lib/suggestionKey";
 import { MAX_LENGTH, suggestChangeFn, suggestVenueFn } from "../lib/suggestions";
 import { Button, Field, FieldLabel, Input, Textarea } from "../ui";
 import { FormDialog } from "./FormDialog";
@@ -12,7 +13,7 @@ function useSharedTexts() {
   return {
     submitLabel: t("suggest.submit"),
     successTitle: t("suggest.success_title"),
-    successMessage: t("suggest.success_message"),
+    successMessage: getSuggestionKey() ? t("suggest.success_message") : t("suggest.saved_message"),
   };
 }
 
@@ -32,7 +33,11 @@ export function SuggestChange({ venue }: { venue: { id: string; name: string } }
         </>
       }
       title={t("suggest.change_title", { name: venue.name })}
-      onSend={(read) => suggestChange({ data: { venueId: venue.id, message: read("message") } })}
+      onSend={(read) =>
+        suggestChange({
+          data: { venueId: venue.id, message: read("message"), key: getSuggestionKey() },
+        })
+      }
     >
       <Field>
         <FieldLabel>{t("suggest.change_message")}</FieldLabel>
@@ -66,7 +71,12 @@ export function SuggestVenue({ name }: { name?: string }) {
       title={t("suggest.venue")}
       onSend={(read) =>
         suggestVenue({
-          data: { name: read("name"), city: read("city"), message: read("message") },
+          data: {
+            name: read("name"),
+            city: read("city"),
+            message: read("message"),
+            key: getSuggestionKey(),
+          },
         })
       }
     >
