@@ -33,6 +33,7 @@ export default defineConfig({
     }),
     tailwindcss(),
     viteReact(),
-    nitro(),
+    // Stockholm, next to the database and most visitors
+    nitro({ vercel: { functions: { regions: ["arn1"] } } }),
   ],
 });

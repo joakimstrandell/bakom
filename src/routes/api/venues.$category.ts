@@ -9,8 +9,11 @@ export const Route = createFileRoute("/api/venues/$category")({
       GET: async ({ params }) => {
         if (!isDataMode(params.category)) return new Response("Not found", { status: 404 });
         return Response.json(await findVenueSummaries(params.category), {
-          // The URL carries the build version, so a cached copy never outlives a deploy
-          headers: { "Cache-Control": "public, max-age=86400, s-maxage=86400" },
+          // After an hour, the next visitor still gets the cached copy at once while Vercel
+          // fetches a new one. The URL carries the build version, so no copy outlives a deploy.
+          headers: {
+            "Cache-Control": "public, max-age=300, s-maxage=3600, stale-while-revalidate=86400",
+          },
         });
       },
     },
