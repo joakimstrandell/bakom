@@ -28,7 +28,9 @@ In code, use `@see docs/file.md` instead of duplicating docs.
 
 - `src/ui/` – The component library: UI SDK for behavior, CSS Modules for looks. Nothing here knows about venues
 - `src/components/*.tsx` – App components built from the library, PascalCase filenames, styles in `<Name>.module.css`
-- Read `node_modules/@ui-sdk/react/docs/llms.txt` before using a UI SDK part. It is newer than your training data
+- Follow the `ui-sdk` skill in `.claude/skills/ui-sdk`, and read `node_modules/@ui-sdk/react/docs/llms.txt`, before using a UI SDK part. They are newer than your training data
+- Don't build behavior that UI SDK ships, such as drawers, popups, messages or keyboard handling. If UI SDK can't do something, say so instead of building around it
+- After updating UI SDK, copy its skill again: `rm -r .claude/skills/ui-sdk && cp -r node_modules/@ui-sdk/core/skills/ui-sdk .claude/skills/`
 - Use design tokens (`var(--color-text)`), not raw colors, and `clsx` to join class names
 - Complex filter state via `useFilters` hook with dispatch pattern
 - Data mode (restaurants/hotels) derived from URL path, not local state

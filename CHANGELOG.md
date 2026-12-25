@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places in the list are links, so they open in new tabs
 
 ### Changed
+- The panels beside the map on desktop and the message when your position is unavailable are now UI SDK components
 - Score badges always have white text, on a darker color scale from red to green
 - Tailwind CSS, shadcn/ui, Radix UI and cmdk are gone
 - Place details show score, directions and website first

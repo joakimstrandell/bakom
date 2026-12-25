@@ -22,6 +22,7 @@ UI SDK is a beta, so its version is pinned in `package.json`. Its docs come with
 | `Panel` and its parts | Content beside the page. A drawer you can swipe away on phones. `peek` opens it halfway |
 | `SearchList` | A search field over a long list |
 | `Field`, `FieldLabel`, `Input`, `Textarea` | Forms |
+| `toast`, `Toasts` | A short message that goes away by itself. `Toasts` is placed once, in `_map.tsx` |
 | `Section`, `Collapsible` | Dividing a panel |
 | `Text`, `VisuallyHidden`, `Badge`, `Spinner` | Small parts |
 
