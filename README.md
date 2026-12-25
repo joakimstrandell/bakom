@@ -1,6 +1,6 @@
 # Bakom – Sveriges Bästa Restauranger & Hotell
 
-Interactive map of Swedish restaurants and hotels aggregating data from 6 sources: White Guide, Krogguiden, Guide Michelin, SvD, DN, and DI Weekend – enriched with Google Places. Features the **Bakom Score** – a 0–100 weighted rating combining expert reviews and crowd ratings.
+Interactive map of Swedish restaurants and hotels aggregating data from 6 sources: White Guide, Krogguiden, Guide Michelin, SvD, DN, and DI Weekend – enriched with Google Places. Every place has a score from 0 to 100, which combines the views of critics and people.
 
 **Regions**: Stockholm, Göteborg, Malmö, and rest of Sweden – each with per-region rankings.
 
@@ -15,9 +15,12 @@ pnpm dev           # Start dev server at http://localhost:3000
 
 Venues are collected and scored in a separate private repository, [bakom-data](https://github.com/joakimstrandell/bakom-data), which saves them to the database that the app reads. Without `DATABASE_URL`, the app shows a few invented places, so it runs without any setup. See [docs/data-loading.md](docs/data-loading.md).
 
-## Bakom Score
+## Scores
 
-The **Bakom Score** (0–100) aggregates ratings from Michelin, White Guide, SvD, DN, DI Weekend, Krogguiden, and Google with source-appropriate weighting, prestige-aware averaging, diversity dampening, time decay, and prestige ceilings.
+- **Critics**: guides and newspapers (Michelin, White Guide, Falstaff, SvD, DN, DI Weekend).
+- **People**: visitors on Google, Thatsup and Krogguiden. The more people who like a place, the higher it ranks.
+
+The **total** score is the average of the two, or the only one there is. It is what the app ranks by at first. The sort menu can rank by either side instead, which also changes the map colors and the score filter (`src/lib/sorting.ts`). Ranking by critics leaves out the many places they haven't rated. How the scores are calculated is described in `docs/pipeline.md` in bakom-data.
 
 ## URL Structure
 

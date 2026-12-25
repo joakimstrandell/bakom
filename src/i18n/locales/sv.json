@@ -83,16 +83,23 @@
     "fika_other": "{{count}} fikaställen",
     "hotels_one": "{{count}} hotell",
     "hotels_other": "{{count}} hotell",
-    "sort_name": "Sortera efter namn",
-    "sort_score": "Sortera efter poäng",
-    "sort_distance": "Sortera efter avstånd",
-    "empty": "Inga ställen matchar dina filter",
-    "rank_sweden": "#{{rank}} Sverige",
-    "rank_region": "#{{rank}} {{region}}",
-    "sort": "Sortera efter",
-    "by_score": "Poäng",
-    "by_name": "Namn",
-    "by_distance": "Avstånd"
+    "empty": "Inga ställen matchar dina filter"
+  },
+  "sort": {
+    "label": "Sortera efter",
+    "total": "Totalt",
+    "critics": "Kritiker",
+    "people": "Folket",
+    "distance": "Avstånd",
+    "name": "Namn",
+    "total_hint": "Kritiker och folket ihop",
+    "critics_hint": "Bara recenserade ställen",
+    "people_hint": "Betyg från besökare",
+    "distance_hint": "Närmast först",
+    "name_hint": "A till Ö",
+    "total_score": "Totalpoäng",
+    "critics_score": "Kritikernas poäng",
+    "people_score": "Folkets poäng"
   },
   "detail": {
     "ratings": "Betyg",
@@ -112,9 +119,8 @@
     "load_error": "Kunde inte hämta alla uppgifter. Stäng och öppna stället igen för att försöka på nytt.",
     "close": "Stäng",
     "resize": "Ändra höjd",
-    "top50": "Topp 50",
-    "score": "Bakom-poäng {{score}} av 100",
-    "no_score": "Ingen Bakom-poäng"
+    "score": "{{score}} av 100",
+    "no_score": "Ingen poäng"
   },
   "days": ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"],
   "days_short": ["sön", "mån", "tis", "ons", "tor", "fre", "lör"],

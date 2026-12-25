@@ -22,9 +22,14 @@ const row: VenueRow = {
   lng: 18.1,
   google_rating: 4.5,
   score: 90,
-  score_raw: 89.96,
-  rank_national: 5,
+  rank_national: 7,
   rank_region: null,
+  critic_score: 89.96,
+  critic_rank_national: 5,
+  critic_rank_region: null,
+  people_score: null,
+  people_rank_national: null,
+  people_rank_region: null,
   metro_region: "stockholm",
   opened_on: null,
   trending: false,
@@ -72,8 +77,13 @@ describe("toVenue", () => {
     ]);
   });
 
+  it("keeps the score of the side that rated it", () => {
+    expect(venue.critics).toEqual({ score: 90, rank: 5 });
+    expect(venue.total).toEqual({ score: 90, rank: 7 });
+  });
+
   it("leaves out empty fields", () => {
-    for (const field of ["priceRange", "hours", "phone", "bakomRankRegion", "openedOn", "trending"]) {
+    for (const field of ["priceRange", "hours", "phone", "people", "openedOn", "trending"]) {
       expect(field in venue).toBe(false);
     }
   });
@@ -81,13 +91,10 @@ describe("toVenue", () => {
 
 describe("toSummary", () => {
   it("shows a new place without a score", () => {
-    const isNew = { score: 0, rank_national: null, opened_on: "2026-12-18", trending: true };
-    expect(toSummary({ ...row, ...isNew, ratings: null })).toMatchObject({
-      bakomScore: null,
-      bakomRank: null,
-      openedOn: "2026-12-18",
-      trending: true,
-    });
+    const isNew = { score: 0, rank_national: null, critic_score: null, critic_rank_national: null, opened_on: "2026-12-18", trending: true };
+    const summary = toSummary({ ...row, ...isNew, ratings: null });
+    expect(summary).toMatchObject({ openedOn: "2026-12-18", trending: true });
+    expect(summary.total).toBeUndefined();
   });
 
   it("has ratings but no detail-only fields", () => {

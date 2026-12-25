@@ -1,19 +1,16 @@
 import { describe, it, expect } from "vitest";
 import { filterRestaurants, DEFAULT_FILTERS, type FilterState } from "./filters";
-import type { Restaurant } from "../types";
+import type { RankedVenue } from "./sorting";
 
 // ── Test fixtures ───────────────────────────────────────────────
 
-function makeRestaurant(overrides: Partial<Restaurant> = {}): Restaurant {
+function makeRestaurant(overrides: Partial<RankedVenue> = {}): RankedVenue {
   return {
     id: "test-1",
     name: "Test Restaurant",
     address: "Testgatan 1",
-    postalCode: "111 22",
     city: "Stockholm",
     region: "Södermalm",
-    phone: "",
-    website: "",
     priceRange: "mellan",
     cuisine: "Svenskt",
     hours: [],
@@ -28,13 +25,12 @@ function makeRestaurant(overrides: Partial<Restaurant> = {}): Restaurant {
       dn: null,
       di: null,
     },
-    links: {},
-    bakomScore: null,
+    score: undefined,
     ...overrides,
   };
 }
 
-const restaurants: Restaurant[] = [
+const restaurants: RankedVenue[] = [
   makeRestaurant({
     id: "sushi-place",
     name: "Sushi Palace",
@@ -51,7 +47,7 @@ const restaurants: Restaurant[] = [
       dn: 4,
       di: 20,
     },
-    bakomScore: 85,
+    score: 85,
   }),
   makeRestaurant({
     id: "pizza-place",
@@ -69,7 +65,7 @@ const restaurants: Restaurant[] = [
       dn: null,
       di: 15,
     },
-    bakomScore: 60,
+    score: 60,
   }),
   makeRestaurant({
     id: "fine-dining",
@@ -87,7 +83,7 @@ const restaurants: Restaurant[] = [
       dn: 5,
       di: 24,
     },
-    bakomScore: 95,
+    score: 95,
   }),
   makeRestaurant({
     id: "no-ratings",
@@ -105,7 +101,7 @@ const restaurants: Restaurant[] = [
       dn: null,
       di: null,
     },
-    bakomScore: null,
+    score: undefined,
   }),
 ];
 
@@ -257,24 +253,24 @@ describe("filterRestaurants — price", () => {
 
 describe("filterRestaurants — range filters", () => {
   it("filters by minimum bakom score", () => {
-    const result = filterRestaurants(restaurants, filters({ bakomScore: { min: 70, max: 100 } }));
+    const result = filterRestaurants(restaurants, filters({ score: { min: 70, max: 100 } }));
     expect(result).toHaveLength(2); // sushi (85) + fine-dining (95)
   });
 
   it("filters by maximum bakom score", () => {
-    const result = filterRestaurants(restaurants, filters({ bakomScore: { min: 0, max: 70 } }));
+    const result = filterRestaurants(restaurants, filters({ score: { min: 0, max: 70 } }));
     expect(result).toHaveLength(1); // pizza (60)
     expect(result[0].id).toBe("pizza-place");
   });
 
   it("filters by bakom score range", () => {
-    const result = filterRestaurants(restaurants, filters({ bakomScore: { min: 60, max: 90 } }));
+    const result = filterRestaurants(restaurants, filters({ score: { min: 60, max: 90 } }));
     expect(result).toHaveLength(2); // pizza (60) + sushi (85)
   });
 
   it("excludes null scores when range is active", () => {
-    const result = filterRestaurants(restaurants, filters({ bakomScore: { min: 10, max: 100 } }));
-    // no-ratings has null bakomScore → excluded
+    const result = filterRestaurants(restaurants, filters({ score: { min: 10, max: 100 } }));
+    // no-ratings has null score → excluded
     expect(result.find((r) => r.id === "no-ratings")).toBeUndefined();
   });
 
@@ -301,7 +297,7 @@ describe("filterRestaurants — range filters", () => {
   });
 
   it("default range (full bounds) does not filter", () => {
-    const result = filterRestaurants(restaurants, filters({ bakomScore: { min: 0, max: 100 } }));
+    const result = filterRestaurants(restaurants, filters({ score: { min: 0, max: 100 } }));
     expect(result).toHaveLength(4); // All restaurants pass
   });
 });
@@ -417,7 +413,7 @@ describe("filterRestaurants — combined filters", () => {
       restaurants,
       filters({
         selectedCuisines: new Set(["Svenskt"]),
-        bakomScore: { min: 50, max: 100 },
+        score: { min: 50, max: 100 },
       })
     );
     // Only "Nystartad Krog" (Svenskt, null score → excluded), no matches
@@ -436,7 +432,7 @@ describe("filterRestaurants — combined filters", () => {
     const result = filterRestaurants(
       restaurants,
       filters({
-        bakomScore: { min: 80, max: 100 },
+        score: { min: 80, max: 100 },
         selectedMichelin: new Set(["1_star", "2_star"]),
         dn: { min: 3, max: 5 },
       })
@@ -448,7 +444,7 @@ describe("filterRestaurants — combined filters", () => {
     const result = filterRestaurants(
       restaurants,
       filters({
-        bakomScore: { min: 90, max: 100 }, // Only fine-dining passes
+        score: { min: 90, max: 100 }, // Only fine-dining passes
         selectedMichelin: new Set(["1_star"]), // Only sushi passes
       })
     );

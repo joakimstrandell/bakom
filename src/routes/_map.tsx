@@ -19,6 +19,7 @@ import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
 import RestaurantList from "../components/RestaurantList";
+import { SortSelect } from "../components/SortSelect";
 import { VenueSearch } from "../components/VenueSearch";
 import { CATEGORY_ROUTES, VENUE_ROUTES, parseMapPath } from "../data/categories";
 import {
@@ -31,6 +32,8 @@ import {
 import type { VenueSummary } from "../types";
 import { useFilters } from "../hooks/useFilters";
 import { useLocation } from "../hooks/useLocation";
+import { useSort } from "../hooks/useSort";
+import { listedByScore, rankByScore, shownScore, type SortOption } from "../lib/sorting";
 import { type RegionFilter, DEFAULT_REGION } from "../lib/regions";
 import { Badge, Button, IconButton, Panel, Text, VisuallyHidden, useIsDesktop } from "../ui";
 import styles from "./_map.module.css";
@@ -103,8 +106,14 @@ function MapLayout() {
 
   const [region, setRegion] = useState<RegionFilter>(DEFAULT_REGION);
 
-  // All venues for the map
-  const allRestaurants = allData;
+  // The list, the map and the score filter all use the score of the chosen order
+  const [sort, setSort] = useSort();
+  const scoreKind = shownScore(sort);
+  const rankedVenues = useMemo(() => rankByScore(allData, scoreKind), [allData, scoreKind]);
+  const allRestaurants = useMemo(
+    () => listedByScore(rankedVenues, scoreKind),
+    [rankedVenues, scoreKind]
+  );
 
   // ─── Filter State (via useReducer hook) ────────────────────────
   // First filter by region, then apply other filters
@@ -124,6 +133,11 @@ function MapLayout() {
   // ─── UI State ──────────────────────────────────────────────────
   const desktop = useIsDesktop();
   const location = useLocation();
+  const changeSort = async (next: SortOption) => {
+    // Distance needs a position. Stay on the current order until there is one.
+    if (next === "distance" && !location.location && !(await location.locate())) return;
+    setSort(next);
+  };
   const [filtersOpen, setFiltersOpen] = useState(false);
   // On a phone, the list and the map take turns. On a desktop both show.
   const [mobileView, setMobileView] = useState<"map" | "list">("map");
@@ -181,8 +195,14 @@ function MapLayout() {
         </VisuallyHidden>
         <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
         <CategoryNav current={target.mode} className={styles.categories} />
+        <SortSelect
+          value={sort}
+          onChange={changeSort}
+          distanceDisabled={location.denied}
+          className={styles.sort}
+        />
         <div className={styles.tools}>
-          <VenueSearch venues={allRestaurants} onSelect={selectVenue} />
+          <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
           <FeedbackDialog />
           <IconButton
             variant={activeFilterCount > 0 ? "solid" : "outline"}
@@ -207,10 +227,9 @@ function MapLayout() {
             restaurants={filtered}
             selectedId={selectedId}
             userLocation={location.location}
-            locationDenied={location.denied}
-            onRequestLocation={location.locate}
             onClearFilters={() => dispatch({ type: "CLEAR_ALL" })}
             dataMode={dataMode}
+            sort={sort}
           />
         </div>
 
@@ -266,6 +285,7 @@ function MapLayout() {
             filtered={filtered.length}
             hasActiveFilters={hasActiveFilters}
             dataMode={dataMode}
+            scoreKind={scoreKind}
             cuisines={cuisines}
           />
         </Panel>

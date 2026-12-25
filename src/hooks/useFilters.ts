@@ -1,5 +1,6 @@
 import { useReducer, useMemo } from "react";
-import type { VenueSummary, MichelinDistinction, WhiteGuideClassification } from "../types";
+import type { RankedVenue } from "../lib/sorting";
+import type { MichelinDistinction, WhiteGuideClassification } from "../types";
 import {
   filterRestaurants,
   isRangeActive,
@@ -14,7 +15,7 @@ import type { UpcomingFilter } from "../lib/upcoming";
 // ─── Action Types ────────────────────────────────────────────────
 
 export type RangeFilterKey =
-  | "bakomScore"
+  | "score"
   | "krogguiden"
   | "google"
   | "svd"
@@ -124,7 +125,7 @@ function filterReducer(state: FilterState, action: FilterAction): FilterState {
 // ─── Default Range Bounds (for checking if filter is active) ────
 
 export const RANGE_DEFAULTS: Record<RangeFilterKey, { min: number; max: number }> = {
-  bakomScore: { min: 0, max: 100 },
+  score: { min: 0, max: 100 },
   krogguiden: { min: 0, max: 5 },
   google: { min: 0, max: 5 },
   svd: { min: 0, max: 6 },
@@ -136,7 +137,7 @@ export const RANGE_DEFAULTS: Record<RangeFilterKey, { min: number; max: number }
 
 // ─── Hook ────────────────────────────────────────────────────────
 
-export function useFilters(restaurants: VenueSummary[]) {
+export function useFilters(restaurants: RankedVenue[]) {
   const [state, dispatch] = useReducer(filterReducer, {
     ...DEFAULT_FILTERS,
     // Create fresh Set instances with explicit types

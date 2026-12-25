@@ -63,6 +63,13 @@ export type VenueQuote = {
   year?: number;
 };
 
+/** A score with its ranks: from critics, from people, or from both combined. */
+export type SideScore = {
+  score: number; // 0–100
+  rank?: number; // 1 is best in Sweden, within the category
+  rankRegion?: number; // 1 is best within the metro region
+};
+
 export type MetroRegion = "stockholm" | "gothenburg" | "malmo" | "sweden";
 
 export type Restaurant = {
@@ -83,10 +90,9 @@ export type Restaurant = {
   links: SourceLinks;
   googleRatingCount?: number;
   thatsupReviewCount?: number;
-  bakomScore?: number | null; // 0–100 (integer for display)
-  bakomScoreRaw?: number | null; // 0–100 (decimal for ranking)
-  bakomRank?: number | null; // 1-based global rank among all scored restaurants
-  bakomRankRegion?: number | null; // 1-based rank within metro region
+  total?: SideScore; // The average of the two below, or the only one there is
+  critics?: SideScore; // Guides and newspapers
+  people?: SideScore; // Visitors on Google, Thatsup and Krogguiden
   metroRegion?: MetroRegion; // stockholm, gothenburg, malmo, or sweden (rest)
   /** Google business status: "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERMANENTLY" */
   businessStatus?: string;
@@ -117,9 +123,9 @@ export type VenueSummary = Pick<
   | "lat"
   | "lng"
   | "ratings"
-  | "bakomScore"
-  | "bakomRank"
-  | "bakomRankRegion"
+  | "total"
+  | "critics"
+  | "people"
   | "metroRegion"
   | "openedOn"
   | "trending"

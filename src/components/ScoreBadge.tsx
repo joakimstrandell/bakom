@@ -6,8 +6,8 @@ import { VisuallyHidden } from "../ui";
 import styles from "./ScoreBadge.module.css";
 
 type ScoreBadgeProps = Omit<ComponentProps<"span">, "children"> & {
-  score: number | null | undefined;
-  size?: "md" | "lg";
+  score: number | undefined;
+  size?: "sm" | "md" | "lg";
 };
 
 export function ScoreBadge({ score, size = "md", className, ...props }: ScoreBadgeProps) {

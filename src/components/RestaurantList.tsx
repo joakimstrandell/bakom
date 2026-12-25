@@ -10,23 +10,21 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { VenueSummary } from "../types";
 import { VENUE_ROUTES, type DataMode } from "../data/categories";
 import { calculateDistance, formatDistance } from "../lib/distance";
-import { Button, Segment, SegmentedControl, Text } from "../ui";
+import { shownScore, type RankedVenue, type SortOption } from "../lib/sorting";
+import { Button, Text, VisuallyHidden } from "../ui";
 import { VenueRow } from "./VenueRow";
 import styles from "./RestaurantList.module.css";
 
-type SortOption = "name" | "score" | "distance";
-
 type RestaurantListProps = {
-  restaurants: VenueSummary[];
+  /** Best first */
+  restaurants: RankedVenue[];
   selectedId: string | undefined;
   userLocation: { lat: number; lng: number } | null;
-  locationDenied: boolean;
-  onRequestLocation: () => Promise<boolean>;
   onClearFilters: () => void;
   dataMode: DataMode;
+  sort: SortOption;
 };
 
 const ROW_HEIGHT = 80;
@@ -35,20 +33,12 @@ export default function RestaurantList({
   restaurants,
   selectedId,
   userLocation,
-  locationDenied,
-  onRequestLocation,
   onClearFilters,
   dataMode,
+  sort,
 }: RestaurantListProps) {
   const { t } = useTranslation();
-  const [sortBy, setSortBy] = useState<SortOption>("score");
   const scroller = useRef<HTMLDivElement>(null);
-
-  const handleSort = async (next: string | null) => {
-    // Distance needs a position. Stay on the current order until there is one.
-    if (next === "distance" && !userLocation && !(await onRequestLocation())) return;
-    if (next) setSortBy(next as SortOption);
-  };
 
   // Calculate distances for all restaurants (memoized)
   const distances = useMemo(() => {
@@ -63,19 +53,18 @@ export default function RestaurantList({
   }, [restaurants, userLocation]);
 
   const sortedRestaurants = useMemo(() => {
+    // Already sorted by score
+    if (sort === shownScore(sort)) return restaurants;
     const sorted = [...restaurants];
-    if (sortBy === "name") {
+    if (sort === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name, "sv"));
-    } else if (sortBy === "score") {
-      // Rank 1 is best, unranked last
-      sorted.sort((a, b) => (a.bakomRank ?? Infinity) - (b.bakomRank ?? Infinity) || 0);
-    } else if (sortBy === "distance") {
+    } else {
       sorted.sort(
         (a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity) || 0
       );
     }
     return sorted;
-  }, [restaurants, sortBy, distances]);
+  }, [restaurants, sort, distances]);
 
   // Track hydration — render static list during SSR for search engines
   const [mounted, setMounted] = useState(false);
@@ -97,10 +86,10 @@ export default function RestaurantList({
   });
 
   const renderRow = (
-    venue: VenueSummary,
+    venue: RankedVenue,
     props?: { ref: Ref<HTMLLIElement>; style: CSSProperties; "data-index": number }
   ) => {
-    const distance = sortBy === "distance" ? distances.get(venue.id) : undefined;
+    const distance = sort === "distance" ? distances.get(venue.id) : undefined;
     return (
       <li key={venue.id} className={styles.item} {...props}>
         <Link
@@ -120,20 +109,9 @@ export default function RestaurantList({
 
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
-        <div role="status">
-          <Text variant="label" render={<h2 />}>
-            {t(`list.${dataMode}`, { count: restaurants.length })}
-          </Text>
-        </div>
-        <SegmentedControl aria-label={t("list.sort")} value={sortBy} onValueChange={handleSort}>
-          <Segment value="score">{t("list.by_score")}</Segment>
-          <Segment value="distance" disabled={locationDenied}>
-            {t("list.by_distance")}
-          </Segment>
-          <Segment value="name">{t("list.by_name")}</Segment>
-        </SegmentedControl>
-      </div>
+      <VisuallyHidden>
+        <h2 role="status">{t(`list.${dataMode}`, { count: restaurants.length })}</h2>
+      </VisuallyHidden>
 
       {/* List — static during SSR for SEO, virtualized on client */}
       <div ref={scroller} className={styles.scroller}>

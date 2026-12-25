@@ -4,7 +4,6 @@ import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { priceLabel } from "../lib/price";
 import {
-  Badge,
   Button,
   Collapsible,
   CollapsiblePanel,
@@ -72,6 +71,41 @@ function getHoursByDay(
 }
 
 type Venue = VenueSummary & Partial<Restaurant>;
+
+// ─── Scores ─────────────────────────────────────────────────────
+
+/** Ranks by the combined score, then the two scores behind it. */
+function ScoreSummary({ venue }: { venue: Venue }) {
+  const { t } = useTranslation();
+  const { total, metroRegion: region } = venue;
+  const ranks = [
+    total?.rankRegion != null &&
+      region &&
+      region !== "sweden" &&
+      t("detail.rank_region", { rank: total.rankRegion, region: t(`regions.${region}`) }),
+    total?.rank != null && t("detail.rank_sweden", { rank: total.rank }),
+  ].filter(Boolean);
+
+  return (
+    <div className={styles.summary}>
+      <dl className={styles.scores}>
+        {(["critics", "people"] as const).map((kind) => (
+          <div key={kind}>
+            <dt>{t(`sort.${kind}`)}</dt>
+            <dd>
+              <ScoreBadge score={venue[kind]?.score} size="sm" />
+            </dd>
+          </div>
+        ))}
+      </dl>
+      {ranks.length > 0 && (
+        <Text variant="caption" muted>
+          {ranks.join(" · ")}
+        </Text>
+      )}
+    </div>
+  );
+}
 
 // ─── Ratings ────────────────────────────────────────────────────
 
@@ -241,32 +275,18 @@ export default function RestaurantDetail({
     <>
       <PanelHeader closeLabel={t("detail.close")}>
         <div className={styles.intro}>
-          <ScoreBadge score={r.bakomScore} size="lg" />
+          <ScoreBadge score={r.total?.score} size="lg" />
           <div className={styles.names}>
             <PanelTitle>{r.name}</PanelTitle>
             {facts && <Text muted>{facts}</Text>}
             <UpcomingBadges venue={r} />
           </div>
         </div>
+        <ScoreSummary venue={r} />
       </PanelHeader>
 
       <PanelBody>
         <Section>
-          {r.bakomRank != null && (
-            <div className={styles.ranks}>
-              {r.bakomRank <= 50 && <Badge>{t("detail.top50")}</Badge>}
-              <Text variant="caption" muted>
-                {t("detail.rank_sweden", { rank: r.bakomRank })}
-                {r.metroRegion &&
-                  r.metroRegion !== "sweden" &&
-                  r.bakomRankRegion != null &&
-                  ` · ${t("detail.rank_region", {
-                    rank: r.bakomRankRegion,
-                    region: t(`regions.${r.metroRegion}`),
-                  })}`}
-              </Text>
-            </div>
-          )}
           <div className={styles.actions}>
             <Button
               render={

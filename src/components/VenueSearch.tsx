@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import type { VenueSummary } from "../types";
+import type { RankedVenue } from "../lib/sorting";
 import {
   Button,
   Dialog,
@@ -16,8 +16,9 @@ import { VenueRow } from "./VenueRow";
 import styles from "./VenueSearch.module.css";
 
 type VenueSearchProps = {
-  venues: VenueSummary[];
-  onSelect: (venue: VenueSummary) => void;
+  /** Best first */
+  venues: RankedVenue[];
+  onSelect: (venue: RankedVenue) => void;
 };
 
 /** The search button in the header, and the dialog it opens. */
@@ -56,14 +57,12 @@ function Results({ venues, onSelect }: VenueSearchProps) {
 
   const items = useMemo(
     () =>
-      venues
-        .map((venue) => ({
-          value: venue.id,
-          label: venue.name,
-          text: `${venue.name} ${venue.cuisine ?? ""} ${venue.address}`.toLowerCase(),
-          venue,
-        }))
-        .sort((a, b) => (a.venue.bakomRank ?? Infinity) - (b.venue.bakomRank ?? Infinity) || 0),
+      venues.map((venue) => ({
+        value: venue.id,
+        label: venue.name,
+        text: `${venue.name} ${venue.cuisine ?? ""} ${venue.address}`.toLowerCase(),
+        venue,
+      })),
     [venues]
   );
   const matches = useMemo(() => {
