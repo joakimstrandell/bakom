@@ -9,7 +9,7 @@ The breakpoint is 768px: `useIsDesktop()` in code and `max-width: 767px` in CSS.
 | | Desktop | Phone |
 |---|---|---|
 | List and map | Side by side | One at a time, with a button to switch |
-| Place details | Panel to the right | Drawer. Opens halfway with the map usable, swipe up for all of it, down to close |
+| Place details | Panel to the right | Drawer. Opens halfway. Swipe up for all of it, down to close, or tap outside |
 | Filters | Panel to the right | Drawer with a button that shows the number of matches |
 | Search, feedback | Centered dialog | Sheet, swipe down to close |
 
@@ -23,11 +23,11 @@ A place in the list is a link, so it can be opened in a new tab.
 
 ## Escape
 
-Closes one thing at a time, topmost first: menu or dialog, then filters, then place details. UI SDK handles popups and drawers, `PeekSheet` the place details on phones. `_map.tsx` handles the desktop panels.
+Closes one thing at a time, topmost first: menu or dialog, then filters, then place details. UI SDK handles popups and drawers. `_map.tsx` handles the desktop panels.
 
 ## Layers
 
-Popups and drawers (except `PeekSheet`) use the browser's top layer and need no z-index. The rest use the `--z-*` tokens in `src/ui/styles/tokens.css`.
+Popups and drawers use the browser's top layer and need no z-index. The rest use the `--z-*` tokens in `src/ui/styles/tokens.css`.
 
 ## Map
 

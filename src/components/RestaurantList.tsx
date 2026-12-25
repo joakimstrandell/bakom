@@ -110,7 +110,9 @@ export default function RestaurantList({
   return (
     <div className={styles.root}>
       <VisuallyHidden>
-        <h2 role="status">{t(`list.${dataMode}`, { count: restaurants.length })}</h2>
+        <div role="status">
+          <h2>{t(`list.${dataMode}`, { count: restaurants.length })}</h2>
+        </div>
       </VisuallyHidden>
 
       {/* List — static during SSR for SEO, virtualized on client */}
