@@ -1,4 +1,12 @@
-import { useState, useMemo, useRef, useEffect, type CSSProperties, type Ref } from "react";
+import {
+  useCallback,
+  useState,
+  useMemo,
+  useRef,
+  useEffect,
+  type CSSProperties,
+  type Ref,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
@@ -73,10 +81,17 @@ export default function RestaurantList({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Measured heights follow the place, not its position, so rows don't overlap after filtering
+  const getItemKey = useCallback(
+    (index: number) => sortedRestaurants[index].id,
+    [sortedRestaurants]
+  );
+
   const virtualizer = useVirtualizer({
     count: sortedRestaurants.length,
     getScrollElement: () => scroller.current,
     estimateSize: () => ROW_HEIGHT,
+    getItemKey,
     overscan: 5,
     enabled: mounted,
   });
