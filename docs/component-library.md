@@ -63,6 +63,7 @@ Style states with the `data-*` attributes UI SDK sets, such as `data-open`, `dat
 
 - All drawers and sheets use UI SDK with its default `driver`, which moves them with native scrolling on touch screens. Don't set `modalAbove` or `driver`: the first moves the drawer with script, which lags, and a scroll area with `pointer-events: none` can't be swiped on an iPhone ([WebKit bug 183870](https://bugs.webkit.org/show_bug.cgi?id=183870)).
 - Keep `scrollRestoration` off in `src/router.tsx`. A drawer is a scroll area too, so the router would put it where it was last time: open at full height, or back up while it closes.
+- Focus with `preventScroll` when a press can also open a drawer. Safari scrolls to the focused element a moment later, and moves the drawer if that has the focus by then. `Map.tsx` does this for Leaflet.
 - Every icon-only control has a label, every `Dialog` a title and every `Panel` a `PanelTitle`.
 - Text is at least 4.5:1 against its background. Edges of fields are at least 3:1.
 - Controls get bigger on touch screens through the `--control-*` size tokens.
