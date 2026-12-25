@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - The panels beside the map on desktop and the message when your position is unavailable are now UI SDK components
-- Score badges always have white text, and scores run from red through pink, purple, blue and teal to green
+- Score badges always have dark text, on a bright scale from red through yellow to green
 - Water and parks have color on the map
 - Tailwind CSS, shadcn/ui, Radix UI and cmdk are gone
 - Place details show score, directions and website first

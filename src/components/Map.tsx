@@ -42,7 +42,7 @@ function createMarkerSvg(fill: string, stroke: string): string {
   const p = MARKER_PAD;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${MARKER_W}" height="${MARKER_H}" viewBox="${-p} ${-p} ${25 + p * 2} ${41 + p * 2}">
     <path d="M12.5 0C5.6 0 0 5.6 0 12.5C0 21.9 12.5 41 12.5 41S25 21.9 25 12.5C25 5.6 19.4 0 12.5 0Z" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/>
-    <circle cx="12.5" cy="12.5" r="5.5" fill="white" opacity="0.9"/>
+    <circle cx="12.5" cy="12.5" r="5.5" fill="white" opacity="0.95"/>
   </svg>`;
 }
 
