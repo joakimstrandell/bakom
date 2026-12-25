@@ -2,9 +2,8 @@
 import { useTranslation } from "react-i18next";
 import { PencilLine, Plus } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
-import { getSuggestionKey } from "../lib/suggestionKey";
 import { MAX_LENGTH, suggestChangeFn, suggestVenueFn } from "../lib/suggestions";
-import { Button, Field, FieldLabel, Input, Textarea } from "../ui";
+import { Button, Field, FieldLabel, Textarea } from "../ui";
 import { FormDialog } from "./FormDialog";
 
 /** What both forms say on the button and after sending. */
@@ -13,7 +12,7 @@ function useSharedTexts() {
   return {
     submitLabel: t("suggest.submit"),
     successTitle: t("suggest.success_title"),
-    successMessage: getSuggestionKey() ? t("suggest.success_message") : t("suggest.saved_message"),
+    successMessage: t("suggest.success_message"),
   };
 }
 
@@ -33,11 +32,7 @@ export function SuggestChange({ venue }: { venue: { id: string; name: string } }
         </>
       }
       title={t("suggest.change_title", { name: venue.name })}
-      onSend={(read) =>
-        suggestChange({
-          data: { venueId: venue.id, message: read("message"), key: getSuggestionKey() },
-        })
-      }
+      onSend={(read) => suggestChange({ data: { venueId: venue.id, message: read("message") } })}
     >
       <Field>
         <FieldLabel>{t("suggest.change_message")}</FieldLabel>
@@ -45,7 +40,7 @@ export function SuggestChange({ venue }: { venue: { id: string; name: string } }
           name="message"
           rows={4}
           required
-          maxLength={MAX_LENGTH.message}
+          maxLength={MAX_LENGTH}
           placeholder={t("suggest.change_placeholder")}
         />
       </Field>
@@ -69,31 +64,16 @@ export function SuggestVenue({ name }: { name?: string }) {
         </>
       }
       title={t("suggest.venue")}
-      onSend={(read) =>
-        suggestVenue({
-          data: {
-            name: read("name"),
-            city: read("city"),
-            message: read("message"),
-            key: getSuggestionKey(),
-          },
-        })
-      }
+      onSend={(read) => suggestVenue({ data: { message: read("message") } })}
     >
       <Field>
-        <FieldLabel>{t("suggest.venue_name")}</FieldLabel>
-        <Input name="name" required maxLength={MAX_LENGTH.name} defaultValue={name} />
-      </Field>
-      <Field>
-        <FieldLabel>{t("suggest.venue_city")}</FieldLabel>
-        <Input name="city" required maxLength={MAX_LENGTH.city} />
-      </Field>
-      <Field>
-        <FieldLabel hint={t("form.optional")}>{t("suggest.venue_message")}</FieldLabel>
+        <FieldLabel>{t("suggest.venue_message")}</FieldLabel>
         <Textarea
           name="message"
           rows={3}
-          maxLength={MAX_LENGTH.message}
+          required
+          maxLength={MAX_LENGTH}
+          defaultValue={name}
           placeholder={t("suggest.venue_placeholder")}
         />
       </Field>

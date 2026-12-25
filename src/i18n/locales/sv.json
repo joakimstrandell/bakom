@@ -146,14 +146,11 @@
     "change_message": "Vad stämmer inte?",
     "change_placeholder": "Till exempel: stängt för gott, ny adress eller andra öppettider",
     "venue": "Föreslå ett ställe",
-    "venue_name": "Namn",
-    "venue_city": "Ort",
-    "venue_message": "Mer om stället",
-    "venue_placeholder": "Till exempel en länk eller adress",
+    "venue_message": "Vilket ställe?",
+    "venue_placeholder": "Till exempel: Bar Ninja i Göteborg",
     "submit": "Skicka förslag",
     "success_title": "Tack för förslaget!",
-    "saved_message": "Det är sparat.",
-    "success_message": "Det granskas i natt. Stämmer det syns ändringen i appen dagen efter."
+    "success_message": "Det granskas i natt. Stämmer det syns det i appen dagen efter."
   },
   "location": {
     "not_supported": "Geolokalisering stöds inte av din webbläsare.",
