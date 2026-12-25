@@ -9,12 +9,13 @@ The app loads a category's list first and a venue's details when it is opened.
 
 ## Files
 
-- `src/data/venues.server.ts` – Chooses the source: the database if `DATABASE_URL` is set, otherwise the four `*.frontend.json` files.
+- `src/data/venues.server.ts` – Chooses the source: the database if `DATABASE_URL` is set, otherwise the sample. The live app always uses the database.
 - `src/data/database.server.ts` – The queries. `src/data/rows.ts` turns the rows into the app's shapes.
-- `src/data/files.server.ts` – The JSON files. They need no setup, so a new checkout and the tests work without a password. The app also uses them, and logs an error, when the database can't be reached. They are then only as fresh as the last time they were published.
+- `src/data/sample.server.ts` – A few invented places. They need no setup, so a new checkout, the tests and previews work without a password. This repository is public, so collected data must not be added here.
 - `src/data/venues.ts` – What routes and components use: `loadVenueList`, `getVenueList`, `loadVenueDetails`.
 - `src/data/summary.ts` – Which fields are in the list. A new filter, or a new field in the list, must be added here and to `VenueSummary` in `src/types.ts`.
 - `src/data/categories.ts` – Categories and how URLs map to them.
+- `src/data/sitemap.ts` – `/sitemap.xml`, built from the lists and cached for a day.
 
 ## Behavior worth knowing
 
@@ -23,6 +24,7 @@ The app loads a category's list first and a venue's details when it is opened.
 - The detail panel opens at once with the list entry and fills in when the details arrive.
 - The list is cached for an hour on Vercel and five minutes in the browser and on a running server. New data shows up without a deploy, at the latest on the second visit after that.
 - The list URL contains the build time, so a deploy never gets a list with an old shape.
+- There is no copy of the data in this repository. If the database can't be reached and nothing is cached, the app shows its error message. Supabase pauses free projects that are not used for a while.
 
 ## Database
 

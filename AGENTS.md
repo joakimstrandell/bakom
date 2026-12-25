@@ -11,7 +11,7 @@ Interactive map of Swedish restaurants and hotels. Aggregates 6 review sources +
 
 ## Data
 
-The files in `pipeline/.data/optimized/` and `public/sitemap.xml` are generated. Do not edit them by hand. They come from the private repository `bakom-data`, which collects and scores the data: run `pnpm pipeline:publish` there to update them here.
+Venues are collected and scored in the private repository `bakom-data`, which saves them to the database that the app reads. This repository is public: never commit collected data here. Without `DATABASE_URL`, the app shows the invented places in `src/data/sample.server.ts`.
 
 ## Conventions
 
