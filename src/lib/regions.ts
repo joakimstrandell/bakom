@@ -1,6 +1,6 @@
 /**
  * Region definitions for frontend filtering.
- * Must match metroRegion values from pipeline/refine/google.ts
+ * Must match metroRegion values from pipeline/refine/google.ts in the bakom-data repository
  */
 
 // Metro regions assigned to each restaurant in the pipeline

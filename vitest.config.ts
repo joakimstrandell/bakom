@@ -15,7 +15,7 @@ export default defineConfig({
   ],
   test: {
     pool: "forks",
-    include: ["src/**/*.test.ts", "pipeline/**/*.test.ts"],
+    include: ["src/**/*.test.ts"],
     teardownTimeout: 1000,
   },
 });

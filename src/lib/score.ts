@@ -1,4 +1,4 @@
-/** Bakom Score — aggregated restaurant rating (0–100). @see docs/pipeline.md */
+/** Bakom Score — aggregated restaurant rating (0–100). Computed in the bakom-data repository. */
 
 import type { MichelinDistinction, WhiteGuideClassification, SourceRatings } from "../types";
 

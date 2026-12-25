@@ -4,10 +4,13 @@ Interactive map of Swedish restaurants and hotels. Aggregates 6 review sources +
 
 ## Documentation
 
-- `docs/pipeline.md` – Data pipeline (collect, merge, refine, score, optimize)
 - `docs/data-loading.md` – How the app loads venue lists and details
 - `docs/i18n.md` – Internationalization (Swedish/English)
 - `docs/ui-patterns.md` – Frontend UI conventions
+
+## Data
+
+The files in `pipeline/.data/optimized/` and `public/sitemap.xml` are generated. Do not edit them by hand. They come from the private repository `bakom-data`, which collects and scores the data: run `pnpm pipeline:publish` there to update them here.
 
 ## Conventions
 
