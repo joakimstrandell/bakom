@@ -152,14 +152,11 @@
     "change_message": "What is wrong?",
     "change_placeholder": "For example: closed for good, new address or different hours",
     "venue": "Suggest a place",
-    "venue_name": "Name",
-    "venue_city": "City",
-    "venue_message": "More about the place",
-    "venue_placeholder": "For example a link or an address",
+    "venue_message": "Which place?",
+    "venue_placeholder": "For example: Bar Ninja in Gothenburg",
     "submit": "Send suggestion",
     "success_title": "Thanks for the suggestion!",
-    "saved_message": "It has been saved.",
-    "success_message": "It is reviewed tonight. If it checks out, the change shows in the app the day after."
+    "success_message": "It is reviewed tonight. If it checks out, it shows in the app the day after."
   },
   "location": {
     "not_supported": "Geolocation is not supported by your browser.",

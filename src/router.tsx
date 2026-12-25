@@ -1,4 +1,3 @@
-import "./lib/suggestionKey";
 import { createRouter } from "@tanstack/react-router";
 import { routeTree } from "./routeTree.gen";
 import { parseMapPath } from "./data/categories";
