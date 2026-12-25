@@ -20,7 +20,7 @@ Venues are collected and scored in a separate private repository, [bakom-data](h
 - **Critics**: guides and newspapers (Michelin, White Guide, Falstaff, SvD, DN, DI Weekend).
 - **People**: visitors on Google, Thatsup and Krogguiden. The more people who like a place, the higher it ranks.
 
-The **total** score is the average of the two, or the only one there is. It is what the app ranks by at first. The sort menu can rank by either side instead, which also changes the map colors and the score filter (`src/lib/sorting.ts`). Ranking by critics leaves out the many places they haven't rated. How the scores are calculated is described in `docs/pipeline.md` in bakom-data.
+The **total** score is the average of the two. A place that only one side has rated gets a slightly lower total than that score, unless the score is low. It is what the app ranks by at first. The sort menu can rank by either side instead, which also changes the map colors and the score filter (`src/lib/sorting.ts`). Ranking by critics leaves out the many places they haven't rated. How the scores are calculated is described in `docs/pipeline.md` in bakom-data.
 
 ## URL Structure
 

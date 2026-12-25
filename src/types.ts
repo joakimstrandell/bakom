@@ -90,7 +90,7 @@ export type Restaurant = {
   links: SourceLinks;
   googleRatingCount?: number;
   thatsupReviewCount?: number;
-  total?: SideScore; // The average of the two below, or the only one there is
+  total?: SideScore; // The two below combined
   critics?: SideScore; // Guides and newspapers
   people?: SideScore; // Visitors on Google, Thatsup and Krogguiden
   metroRegion?: MetroRegion; // stockholm, gothenburg, malmo, or sweden (rest)
