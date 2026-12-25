@@ -1,25 +1,32 @@
 import { describe, expect, it } from "vitest";
-import { scoreColor, scoreTextColor } from "./colors";
+import { scoreColor } from "./colors";
 
-describe("scoreTextColor", () => {
-  it("uses white on dark green and red", () => {
-    expect(scoreTextColor(98)).toBe("#fff");
-    expect(scoreTextColor(0)).toBe("#fff");
-  });
-
-  it("uses black on yellow and gold", () => {
-    expect(scoreTextColor(50)).toBe("#000");
-    expect(scoreTextColor(100)).toBe("#000");
-  });
-});
+/** Contrast between white and an hsl() color, as WCAG defines it. */
+function contrastWithWhite(color: string): number {
+  const [hue, saturation, lightness] = color.match(/[\d.]+/g)!.map(Number);
+  const l = lightness / 100;
+  const a = (saturation / 100) * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 1.05 / (0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4) + 0.05);
+}
 
 describe("scoreColor", () => {
-  it("runs from red through yellow to green, with gold for 100", () => {
-    expect([0, 50, 99, 100].map(scoreColor)).toEqual([
-      "hsl(0, 70%, 45%)",
-      "hsl(45, 90%, 50%)",
-      "hsl(138, 50%, 32%)",
-      "hsl(43, 80%, 50%)",
-    ]);
+  it("is dark enough for white text at every score", () => {
+    const scores = Array.from({ length: 101 }, (_, score) => score);
+    expect(scores.filter((score) => contrastWithWhite(scoreColor(score)) < 4.5)).toEqual([]);
+  });
+
+  it("runs from red to green", () => {
+    expect(scoreColor(0)).toBe("hsl(355, 65%, 45%)");
+    expect(scoreColor(100)).toBe("hsl(158, 75%, 24%)");
+  });
+
+  it("keeps scores outside the scale at its ends", () => {
+    expect(scoreColor(-5)).toBe(scoreColor(0));
+    expect(scoreColor(120)).toBe(scoreColor(100));
   });
 });

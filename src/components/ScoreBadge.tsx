@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { clsx } from "clsx";
-import { scoreColor, scoreTextColor } from "../lib/colors";
+import { scoreColor } from "../lib/colors";
 import { VisuallyHidden } from "../ui";
 import styles from "./ScoreBadge.module.css";
 
@@ -14,12 +14,8 @@ export function ScoreBadge({ score, size = "md", className, ...props }: ScoreBad
   const { t } = useTranslation();
   return (
     <span
-      className={clsx(styles.badge, styles[size], className)}
-      style={
-        score == null
-          ? undefined
-          : { backgroundColor: scoreColor(score), color: scoreTextColor(score) }
-      }
+      className={clsx(styles.badge, styles[size], score != null && styles.scored, className)}
+      style={score == null ? undefined : { backgroundColor: scoreColor(score) }}
       {...props}
     >
       <span aria-hidden>{score ?? "–"}</span>
