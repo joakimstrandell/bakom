@@ -40,15 +40,4 @@
     border-radius: var(--radius-full);
     background: var(--color-border-control);
   }
-
-  .sheetHandle {
-    display: flex;
-    flex-shrink: 0;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    height: 1.5rem;
-    border-radius: var(--radius-xl);
-    cursor: grab;
-  }
 }

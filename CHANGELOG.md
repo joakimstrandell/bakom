@@ -11,7 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The app in English, with a button in the header to switch language
 - Own component library in `src/ui`, built on UI SDK and CSS Modules
 - On phones: swipe to close place details, filters, search, feedback and the region menu
-- Place details open halfway on phones, with the map still usable
+- Place details open halfway on phones
 - The filter button on phones shows how many places match
 - Message and a clear button when no place matches the filters
 - Places in the list are links, so they open in new tabs
@@ -24,7 +24,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - The map keeps the chosen place in the part a panel doesn't cover
 
 ### Fixed
-- Place details lagged and got stuck when dragged up and down on phones
+- Place details on phones lagged when dragged, couldn't be swiped on an iPhone, and opened at full height before jumping to half
 - The dimmed page behind drawers and sheets flickered on phones
 - The filter button was cut off on phones
 - Keyboard and screen reader use, contrast, pinch zoom and small touch targets

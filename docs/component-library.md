@@ -19,7 +19,7 @@ UI SDK is a beta, so its version is pinned in `package.json`. Its docs come with
 | `Select` | Picking one from a list. A sheet on phones |
 | `RangeSlider` | A lowest and a highest value |
 | `Dialog` and its parts | A task on top of the page. A sheet you can swipe away on phones |
-| `Panel` and its parts | Content beside the page. A drawer you can swipe away on phones. `peek` opens it halfway and keeps the page usable |
+| `Panel` and its parts | Content beside the page. A drawer you can swipe away on phones. `peek` opens it halfway |
 | `SearchList` | A search field over a long list |
 | `Field`, `FieldLabel`, `Input`, `Textarea` | Forms |
 | `Section`, `Collapsible` | Dividing a panel |
@@ -60,7 +60,7 @@ Style states with the `data-*` attributes UI SDK sets, such as `data-open`, `dat
 
 ## Accessibility
 
-- `PeekSheet` is the phone version of a `Panel` with `peek`, and our own. UI SDK moves such a drawer with script on every touch, which lags with many markers on the map. Ours is one native scroll area for both the sheet and its content, with snap points at half and full height. Never move it, or toggle `inert` on the page behind it, while a finger is down.
+- All drawers and sheets use UI SDK with its default `driver`, which moves them with native scrolling on touch screens. Don't set `modalAbove` or `driver`: the first moves the drawer with script, which lags, and a scroll area with `pointer-events: none` can't be swiped on an iPhone ([WebKit bug 183870](https://bugs.webkit.org/show_bug.cgi?id=183870)).
 - Every icon-only control has a label, every `Dialog` a title and every `Panel` a `PanelTitle`.
 - Text is at least 4.5:1 against its background. Edges of fields are at least 3:1.
 - Controls get bigger on touch screens through the `--control-*` size tokens.
