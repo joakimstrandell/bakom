@@ -1,0 +1,35 @@
+@layer components {
+  .trigger {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    width: 100%;
+    min-height: var(--control-md);
+    border-radius: var(--radius-sm);
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .chevron {
+    width: 1rem;
+    height: 1rem;
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    transition: rotate var(--duration-base) var(--ease-out);
+  }
+
+  .trigger[data-open] .chevron {
+    rotate: 180deg;
+  }
+
+  .panel {
+    height: var(--collapsible-panel-height);
+    transition: height var(--duration-base) var(--ease-out);
+  }
+
+  /* Clip only while moving, so focus rings and slider thumbs aren't cut off */
+  .panel:is([data-starting-style], [data-ending-style]) {
+    height: 0;
+    overflow: hidden;
+  }
+}

@@ -25,6 +25,15 @@ export const SCORE_COLOR_STOPS: [number, number, number, number][] = [
  * @param lightnessOffset - Optional offset to make color darker/lighter
  */
 export function interpolateScoreColor(score: number, lightnessOffset: number = 0): string {
+  const [hue, sat, light] = interpolateHsl(score);
+  return `hsl(${hue}, ${sat}%, ${light + lightnessOffset}%)`;
+}
+
+type Hsl = [hue: number, saturation: number, lightness: number];
+
+const GOLD: Hsl = [43, 80, 50];
+
+function interpolateHsl(score: number): Hsl {
   const s = Math.max(0, Math.min(100, score));
 
   // Find the two stops we're between
@@ -37,9 +46,9 @@ export function interpolateScoreColor(score: number, lightnessOffset: number = 0
   const t = s1 === s0 ? 0 : (s - s0) / (s1 - s0);
   const hue = Math.round(h0 + t * (h1 - h0));
   const sat = Math.round(sat0 + t * (sat1 - sat0));
-  const light = Math.round(l0 + t * (l1 - l0)) + lightnessOffset;
+  const light = Math.round(l0 + t * (l1 - l0));
 
-  return `hsl(${hue}, ${sat}%, ${light}%)`;
+  return [hue, sat, light];
 }
 
 /**
@@ -48,7 +57,7 @@ export function interpolateScoreColor(score: number, lightnessOffset: number = 0
  */
 export function scoreColor(score: number): string {
   if (score >= 100) {
-    return "hsl(43, 80%, 50%)"; // Gold for perfection
+    return `hsl(${GOLD[0]}, ${GOLD[1]}%, ${GOLD[2]}%)`; // Gold for perfection
   }
   return interpolateScoreColor(score, 0);
 }
@@ -58,4 +67,25 @@ export function scoreColor(score: number): string {
  */
 export function scoreStrokeColor(score: number): string {
   return interpolateScoreColor(score, -10);
+}
+
+/** Relative luminance, as WCAG defines it. */
+function luminance([hue, saturation, lightness]: Hsl): number {
+  const s = saturation / 100;
+  const l = lightness / 100;
+  const a = s * Math.min(l, 1 - l);
+  const channel = (n: number) => {
+    const k = (n + hue / 30) % 12;
+    const value = l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1));
+    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4;
+  };
+  return 0.2126 * channel(0) + 0.7152 * channel(8) + 0.0722 * channel(4);
+}
+
+/** Black or white, whichever is easier to read on `scoreColor(score)`. */
+export function scoreTextColor(score: number): "#000" | "#fff" {
+  const background = luminance(score >= 100 ? GOLD : interpolateHsl(score));
+  const onWhite = 1.05 / (background + 0.05);
+  const onBlack = (background + 0.05) / 0.05;
+  return onWhite >= 4.5 || onWhite > onBlack ? "#fff" : "#000";
 }

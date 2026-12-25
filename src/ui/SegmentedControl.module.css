@@ -1,0 +1,61 @@
+@layer components {
+  .track {
+    display: flex;
+    gap: 2px;
+    padding: 3px;
+    border-radius: var(--radius-full);
+    background: var(--color-surface-sunken);
+  }
+
+  .sliding {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .segment {
+    composes: control from "./presets/control.module.css";
+    --control-height: calc(var(--control-sm) - 6px);
+    --control-padding: var(--space-3);
+    --control-fg: var(--color-text-muted);
+    --control-bg-hover: transparent;
+    --control-icon: 1rem;
+    flex: 1 1 auto;
+    gap: var(--space-1);
+    font-size: var(--text-sm);
+  }
+
+  .segment:hover,
+  .segment[data-checked],
+  .segment[aria-current] {
+    --control-fg: var(--color-text);
+  }
+
+  .link[aria-current] {
+    --control-bg: var(--color-accent);
+    --control-bg-hover: var(--color-accent);
+    --control-fg: var(--color-text-on-accent);
+  }
+
+  .indicator {
+    position: absolute;
+    z-index: -1;
+    top: var(--segmented-control-indicator-top);
+    left: var(--segmented-control-indicator-left);
+    width: var(--segmented-control-indicator-width);
+    height: var(--segmented-control-indicator-height);
+    border-radius: var(--radius-full);
+    background: var(--color-surface-raised);
+    box-shadow: var(--shadow-sm);
+    transition:
+      left var(--duration-base) var(--ease-out),
+      width var(--duration-base) var(--ease-out);
+  }
+
+  .indicator:not([data-visible]) {
+    display: none;
+  }
+
+  .indicator[data-activation-direction="none"] {
+    transition: none;
+  }
+}

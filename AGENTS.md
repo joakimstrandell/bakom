@@ -6,7 +6,8 @@ Interactive map of Swedish restaurants and hotels. Aggregates 6 review sources +
 
 - `docs/data-loading.md` – How the app loads venue lists and details
 - `docs/i18n.md` – Internationalization (Swedish/English)
-- `docs/ui-patterns.md` – Frontend UI conventions
+- `docs/component-library.md` – Components, tokens, CSS presets and accessibility rules
+- `docs/ui-patterns.md` – How the screens behave on phone and desktop
 
 ## Data
 
@@ -24,9 +25,9 @@ In code, use `@see docs/file.md` instead of duplicating docs.
 
 ## Components
 
-- `src/components/ui/` – shadcn/ui only (`npx shadcn@latest add <component>`)
-- `src/components/*.tsx` – Custom components, PascalCase filenames
-- Use `cn()` from `@/lib/utils` for class merging
-- Tailwind CSS with semantic colors (`text-foreground`, `bg-background`)
+- `src/ui/` – The component library: UI SDK for behavior, CSS Modules for looks. Nothing here knows about venues
+- `src/components/*.tsx` – App components built from the library, PascalCase filenames, styles in `<Name>.module.css`
+- Read `node_modules/@ui-sdk/react/docs/llms.txt` before using a UI SDK part. It is newer than your training data
+- Use design tokens (`var(--color-text)`), not raw colors, and `clsx` to join class names
 - Complex filter state via `useFilters` hook with dispatch pattern
 - Data mode (restaurants/hotels) derived from URL path, not local state

@@ -1,0 +1,9 @@
+/*
+ * The library's global styles. Import once, in the root route.
+ * Later layers win, whatever order the files load in, so a screen can always
+ * adjust a component and a component can always adjust a preset.
+ */
+@layer ui-sdk, tokens, base, presets, components, app;
+@import "@ui-sdk/core/layer.css";
+@import "./tokens.css";
+@import "./base.css";

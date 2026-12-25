@@ -1,0 +1,74 @@
+@layer components {
+  .backdrop {
+    composes: backdrop from "./presets/surface.module.css";
+    position: fixed;
+    inset: 0;
+    transition: opacity var(--duration-base);
+  }
+
+  .backdrop:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+  }
+
+  .content {
+    composes: sheet from "./presets/surface.module.css";
+    display: flex;
+    flex-direction: column;
+    outline: none;
+  }
+
+  .content[data-presentation="dialog"] {
+    width: min(30rem, 100vw - 2rem);
+    max-height: calc(100dvh - 4rem);
+    height: fit-content;
+    inset: 0;
+    margin: auto;
+    overflow: hidden;
+    border: 1px solid var(--color-divider);
+    border-radius: var(--radius-xl);
+    background: var(--color-surface-raised);
+    color: var(--color-text);
+    box-shadow: var(--shadow-lg);
+    transition:
+      opacity var(--duration-base) var(--ease-out),
+      translate var(--duration-base) var(--ease-out);
+  }
+
+  .content[data-presentation="dialog"]:is([data-starting-style], [data-ending-style]) {
+    opacity: 0;
+    translate: 0 0.75rem;
+  }
+
+  .content[data-presentation="dialog"]::after {
+    display: none;
+  }
+
+  .content[data-presentation="sheet"] {
+    width: 100%;
+    max-height: calc(var(--available-height, 100dvh) - 2rem);
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+
+  .grip {
+    composes: grip from "./presets/surface.module.css";
+  }
+
+  .content[data-presentation="dialog"] .grip {
+    display: none;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: var(--space-3) var(--space-3) 0 var(--space-5);
+  }
+
+  .title {
+    composes: title from "./presets/text.module.css";
+  }
+
+  .hiddenTitle {
+    composes: visuallyHidden from "./presets/text.module.css";
+  }
+}

@@ -1,0 +1,16 @@
+@layer app {
+  .hint {
+    display: block;
+  }
+
+  .ranges {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    padding-top: var(--space-4);
+  }
+
+  .grow {
+    flex: 1;
+  }
+}

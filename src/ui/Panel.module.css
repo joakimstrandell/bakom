@@ -1,0 +1,104 @@
+@layer components {
+  .side {
+    position: absolute;
+    inset: 0 0 0 auto;
+    z-index: var(--z-panel);
+    display: flex;
+    flex-direction: column;
+    width: var(--panel-width, 24rem);
+    max-width: 100%;
+    background: var(--color-surface);
+    border-inline-start: 1px solid var(--color-divider);
+    box-shadow: var(--shadow-lg);
+    transition:
+      translate var(--duration-base) var(--ease-out),
+      visibility var(--duration-base);
+  }
+
+  .side:not([data-open]) {
+    translate: 100%;
+    visibility: hidden;
+    box-shadow: none;
+  }
+
+  /* The server doesn't know the screen size. On a phone the drawer takes over. */
+  @media (max-width: 767px) {
+    .side {
+      display: none;
+    }
+  }
+
+  .backdrop {
+    composes: backdrop from "./presets/surface.module.css";
+    position: fixed;
+    inset: 0;
+  }
+
+  .drawer {
+    composes: sheet from "./presets/surface.module.css";
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    max-height: calc(100dvh - 3rem);
+    outline: none;
+  }
+
+  .drawer[data-peek] {
+    height: calc(100dvh - 3rem);
+  }
+
+  .grip {
+    composes: grip from "./presets/surface.module.css";
+  }
+
+  .handle {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 1.5rem;
+    border-radius: var(--radius-xl);
+    cursor: grab;
+  }
+
+  .header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: flex-start;
+    gap: var(--space-3);
+    padding: var(--space-4) var(--space-3) var(--space-4) var(--space-5);
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  @media (max-width: 767px) {
+    .header {
+      padding-top: 0;
+    }
+  }
+
+  .heading {
+    flex: 1;
+    min-width: 0;
+  }
+
+  .title {
+    composes: title from "./presets/text.module.css";
+    overflow-wrap: anywhere;
+  }
+
+  .body {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .footer {
+    display: flex;
+    flex-shrink: 0;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-5) calc(var(--space-3) + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--color-divider);
+  }
+}

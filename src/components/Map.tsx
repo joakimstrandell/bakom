@@ -1,4 +1,5 @@
-import { MapContainer, Marker, Popup, CircleMarker, useMap } from "react-leaflet";
+import { MapContainer, Marker, Popup, CircleMarker, ZoomControl, useMap } from "react-leaflet";
+import { useTranslation } from "react-i18next";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
@@ -8,6 +9,7 @@ import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
+import "./Map.css";
 
 // Loads on its own, so the markers don't wait for the map library
 const Basemap = lazy(() => import("./Basemap"));
@@ -167,53 +169,52 @@ function FlyToIPLocation({ enabled }: { enabled: boolean }) {
   return null;
 }
 
+/** How much of the map the open panel covers, in pixels. */
+export type CoveredArea = { right: number; bottom: number };
+
 /** Pans/zooms map to selected restaurant if not visible or in a cluster */
 function PanToSelected({
   restaurant,
-  rightSidebarWidth = 360,
+  covered,
   clusterGroupRef,
   initialRestaurantId,
 }: {
   restaurant: VenueSummary | null;
-  rightSidebarWidth?: number;
+  covered: CoveredArea;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   clusterGroupRef: React.RefObject<any>;
   initialRestaurantId?: string;
 }) {
   const map = useMap();
   const hasHandledFirstRestaurant = useRef(false);
+  const { right: coveredRight, bottom: coveredBottom } = covered;
 
   useEffect(() => {
     if (!restaurant || restaurant.lat == null || restaurant.lng == null) return;
 
-    // Skip the very first effect run if we loaded with this restaurant
-    // (MapContainer already positioned the map correctly)
-    if (!hasHandledFirstRestaurant.current) {
-      hasHandledFirstRestaurant.current = true;
-      if (restaurant.id === initialRestaurantId) {
-        return;
-      }
-    }
-
     const latlng = L.latLng(restaurant.lat, restaurant.lng);
     const clusterGroup = clusterGroupRef.current;
 
-    // Helper to check/fix sidebar overlap
-    const adjustForSidebar = () => {
+    // Move the place out from under the open panel
+    const uncover = () => {
       const point = map.latLngToContainerPoint(latlng);
-      const mapSize = map.getSize();
-      const visibleWidth = mapSize.x - rightSidebarWidth;
-      const padding = 40;
-
-      if (point.x > visibleWidth - padding) {
-        const targetX = visibleWidth / 2;
-        const offsetX = point.x - targetX;
-        const center = map.getCenter();
-        const targetPoint = map.latLngToContainerPoint(center);
-        const newCenter = map.containerPointToLatLng([targetPoint.x + offsetX, targetPoint.y]);
-        map.panTo(newCenter, { duration: 0.3 });
-      }
+      const size = map.getSize();
+      const width = size.x - coveredRight;
+      const height = size.y - coveredBottom;
+      const margin = 40;
+      const x = point.x > width - margin ? point.x - width / 2 : 0;
+      const y = point.y > height - margin ? point.y - height / 2 : 0;
+      if (x || y) map.panBy([x, y], { duration: 0.3 });
     };
+
+    // If the page loaded with this restaurant, MapContainer already centered on it
+    if (!hasHandledFirstRestaurant.current) {
+      hasHandledFirstRestaurant.current = true;
+      if (restaurant.id === initialRestaurantId) {
+        uncover();
+        return;
+      }
+    }
 
     // Find the marker for this restaurant in the cluster group
     if (clusterGroup) {
@@ -227,7 +228,7 @@ function PanToSelected({
         // Use zoomToShowLayer - it handles clustered markers properly
         // If marker is already visible, it just calls the callback
         clusterGroup.zoomToShowLayer(marker, () => {
-          setTimeout(adjustForSidebar, 100);
+          setTimeout(uncover, 100);
         });
         return;
       }
@@ -237,12 +238,12 @@ function PanToSelected({
     const bounds = map.getBounds();
     if (!bounds.contains(latlng)) {
       map.panTo(latlng, { duration: 0.3 });
-      setTimeout(adjustForSidebar, 350);
+      setTimeout(uncover, 350);
       return;
     }
 
-    adjustForSidebar();
-  }, [restaurant, map, rightSidebarWidth, clusterGroupRef, initialRestaurantId]);
+    uncover();
+  }, [restaurant, map, coveredRight, coveredBottom, clusterGroupRef, initialRestaurantId]);
 
   return null;
 }
@@ -255,6 +256,7 @@ type MapProps = {
   selectedRestaurant?: VenueSummary | null;
   onSelectRestaurant?: (restaurant: VenueSummary) => void;
   region: RegionFilter;
+  covered: CoveredArea;
 };
 
 // Zoom level for viewing a single restaurant
@@ -266,7 +268,9 @@ export default function Map({
   selectedRestaurant,
   onSelectRestaurant,
   region,
+  covered,
 }: MapProps) {
+  const { t } = useTranslation();
   const regionConfig = getRegionConfig(region);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const clusterGroupRef = useRef<any>(null);
@@ -288,17 +292,21 @@ export default function Map({
       center={initialCenter}
       zoom={initialZoom}
       maxZoom={18}
+      zoomControl={false}
       style={{ height: "100%", width: "100%" }}
     >
       <Suspense fallback={null}>
         <Basemap />
       </Suspense>
 
+      <ZoomControl zoomInTitle={t("map.zoom_in")} zoomOutTitle={t("map.zoom_out")} />
+
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
       <FlyToRegion region={region} />
       <FlyToUser location={userLocation} />
       <PanToSelected
         restaurant={selectedRestaurant ?? null}
+        covered={covered}
         clusterGroupRef={clusterGroupRef}
         initialRestaurantId={initialRestaurantId.current}
       />
@@ -330,9 +338,7 @@ export default function Map({
               opacity: 1,
             }}
           >
-            <Popup>
-              <p className="!text-sm !font-medium !m-0">Du är här</p>
-            </Popup>
+            <Popup>{t("location.here")}</Popup>
           </CircleMarker>
         </>
       )}
@@ -347,7 +353,7 @@ export default function Map({
         spiderfyOnMaxZoom={false}
         showCoverageOnHover
         eventHandlers={{
-          clusterclick: (e) => {
+          clusterclick: (e: L.LeafletEvent) => {
             const cluster = e.propagatedFrom;
             const bounds = cluster.getBounds();
             // Zoom to cluster bounds, ensuring we reach zoom 14+ where pins show individually
@@ -380,6 +386,8 @@ export default function Map({
               key={r.id}
               position={[r.lat!, r.lng!]}
               icon={getMarkerIcon(r, isSelected)}
+              title={r.name}
+              alt={r.name}
               zIndexOffset={isSelected ? 1000 : 0}
               eventHandlers={{
                 click: () => onSelectRestaurant?.(r),

@@ -1,0 +1,25 @@
+@layer components {
+  .root {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .label {
+    composes: label from "./presets/text.module.css";
+  }
+
+  .hint {
+    composes: muted from "./presets/text.module.css";
+    font-weight: 400;
+  }
+
+  .input {
+    composes: field from "./presets/field.module.css";
+  }
+
+  .textarea {
+    resize: vertical;
+  }
+}

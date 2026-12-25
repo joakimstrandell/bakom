@@ -2,7 +2,7 @@
 name: consolidation-review
 description: |
   Code review focused on consolidation: reducing surface area without changing behavior.
-  Invoke via /review command. Checks for: (1) CSS that should be Tailwind utilities,
+  Invoke via /review command. Checks for: (1) CSS that repeats a token or preset,
   (2) UI inconsistencies between similar components, (3) repeated patterns that should
   be extracted to components, (4) business logic that should move from React lifecycle
   to vanilla libs, (5) code duplication across files.
@@ -22,17 +22,14 @@ Review the codebase for consolidation opportunities. Goal: make the codebase sma
 ## Quick Checks
 
 ```bash
-# Custom CSS (should be minimal)
-wc -l src/index.css
+# Raw colors instead of tokens
+rg "#[0-9a-f]{3,8}\b|rgba?\(|oklch\(" src/components src/routes src/ui -g "*.module.css"
 
-# Inconsistent borders
-rg "border-(black|white)/\d+" src/
+# UI SDK used outside the library
+rg "@ui-sdk/react" src/components src/routes
 
-# Missing dark mode
-rg "bg-white[^d]" src/components/
-
-# Repeated patterns
-rg "rounded-xl shadow-lg" src/
+# Modules outside a cascade layer
+rg --files-without-match "@layer" -g "*.module.css" src/
 
 # Business logic in components (sort/filter in useMemo)
 rg "useMemo.*sort|filter" src/components/
@@ -44,10 +41,10 @@ rg "useMemo.*sort|filter" src/components/
 ## Consolidation Review
 
 ### CSS Consolidation
-- [ ] `src/index.css:45` - `.custom-btn` can be Tailwind: `rounded-lg px-4 py-2`
+- [ ] `src/components/Filters.module.css:45` - `.apply` repeats `Button`, use `<Button>`
 
 ### UI Consistency
-- [ ] Border opacity: `/5` in Filters.tsx, `/10` in Detail.tsx → standardize to `/6`
+- [ ] Divider color: raw value in Filters.module.css → `var(--color-divider)`
 
 ### Component Extraction
 - [ ] Icon button pattern repeated in `_map.tsx:12`, `Header.tsx:8`, `Sidebar.tsx:22`
@@ -61,9 +58,8 @@ rg "useMemo.*sort|filter" src/components/
 
 ## Project Conventions
 
-- `src/components/ui/` = shadcn components only
-- Custom components in `src/components/*.tsx`
+- `src/ui/` = the component library, see `docs/component-library.md`
+- App components in `src/components/*.tsx`
 - Business logic in `src/lib/`
 - Hooks as thin wrappers in `src/hooks/`
-- Border opacity: `/6` for subtle, `/10` for visible
-- Always pair light colors with `dark:` variants
+- Colors, spacing and radii come from `src/ui/styles/tokens.css`

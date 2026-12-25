@@ -1,0 +1,23 @@
+@layer components {
+  .group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .chip {
+    composes: control from "./presets/control.module.css";
+    --control-height: var(--control-sm);
+    --control-padding: var(--space-3);
+    --control-border: var(--color-border);
+    --control-icon: 0.875rem;
+    font-size: var(--text-sm);
+  }
+
+  .chip[data-pressed] {
+    --control-bg: var(--color-accent);
+    --control-bg-hover: var(--color-accent-hover);
+    --control-fg: var(--color-text-on-accent);
+    --control-border: var(--color-accent);
+  }
+}
