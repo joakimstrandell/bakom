@@ -24,6 +24,8 @@ export type SearchListProps<Item extends SearchListItem> = {
   emptyMessage: string;
   rowHeight: number;
   renderItem: (item: Item) => ReactNode;
+  /** Stays below the list, also when nothing matches. */
+  footer?: ReactNode;
   className?: string;
 };
 
@@ -37,6 +39,7 @@ export function SearchList<Item extends SearchListItem>({
   emptyMessage,
   rowHeight,
   renderItem,
+  footer,
   className,
 }: SearchListProps<Item>) {
   const scroller = useRef<HTMLDivElement>(null);
@@ -95,6 +98,7 @@ export function SearchList<Item extends SearchListItem>({
           </div>
         )}
       </CommandList>
+      {footer && <div className={styles.footer}>{footer}</div>}
     </Command>
   );
 }
