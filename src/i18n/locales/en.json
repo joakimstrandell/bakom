@@ -128,16 +128,32 @@
     "message_placeholder": "Tell us what you think, report bugs, or suggest improvements...",
     "name": "Name",
     "name_placeholder": "Your name",
-    "name_optional": "(optional)",
     "email": "Email",
     "email_placeholder": "your@email.com",
-    "email_optional": "(optional)",
     "submit": "Send feedback",
-    "sending": "Sending...",
     "success_title": "Thank you for your feedback!",
-    "success_message": "We appreciate you reaching out.",
-    "error": "Something went wrong",
-    "required": "(required)"
+    "success_message": "We appreciate you reaching out."
+  },
+  "form": {
+    "error": "Could not send. Please try again later.",
+    "sending": "Sending...",
+    "required": "(required)",
+    "optional": "(optional)"
+  },
+  "suggest": {
+    "change": "Suggest a change",
+    "change_title": "Suggest a change to {{name}}",
+    "change_message": "What is wrong?",
+    "change_placeholder": "For example: closed for good, new address or different hours",
+    "venue": "Suggest a place",
+    "venue_name": "Name",
+    "venue_city": "City",
+    "venue_message": "More about the place",
+    "venue_placeholder": "For example a link or an address",
+    "submit": "Send suggestion",
+    "success_title": "Thanks for the suggestion!",
+    "saved_message": "It has been saved.",
+    "success_message": "It is reviewed tonight. If it checks out, the change shows in the app the day after."
   },
   "location": {
     "not_supported": "Geolocation is not supported by your browser.",

@@ -5,6 +5,7 @@ Interactive map of Swedish restaurants and hotels. Aggregates 6 review sources +
 ## Documentation
 
 - `docs/data-loading.md` – How the app loads venue lists and details
+- `docs/suggestions.md` – How people suggest changes and new places
 - `docs/i18n.md` – Internationalization (Swedish/English)
 - `docs/component-library.md` – Components, tokens, CSS presets and accessibility rules
 - `docs/ui-patterns.md` – How the screens behave on phone and desktop

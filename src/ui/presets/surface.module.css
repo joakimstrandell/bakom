@@ -18,20 +18,18 @@
     background: var(--color-backdrop);
   }
 
-  /* Rises from the bottom on phones. The extra strip hides the gap when it is pulled up. */
+  /*
+   * Rises from the bottom on phones. The first shadow is a strip below the edge that hides
+   * the gap when the sheet is pulled up. It must not be an element: that would add scroll
+   * height, and UI SDK dims the page by how far the sheet has scrolled.
+   */
   .sheet {
     border-radius: var(--radius-xl) var(--radius-xl) 0 0;
     background: var(--color-surface);
     color: var(--color-text);
-    box-shadow: var(--shadow-lg);
-  }
-
-  .sheet::after {
-    content: "";
-    position: absolute;
-    inset: 100% 0 auto;
-    height: 50vh;
-    background: inherit;
+    box-shadow:
+      0 8rem 0 0 var(--color-surface),
+      var(--shadow-lg);
   }
 
   .grip {

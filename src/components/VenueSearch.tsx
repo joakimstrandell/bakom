@@ -11,6 +11,7 @@ import {
   DialogTrigger,
   SearchList,
 } from "../ui";
+import { SuggestVenue } from "./SuggestDialogs";
 import { VenueRow } from "./VenueRow";
 import styles from "./VenueSearch.module.css";
 
@@ -83,6 +84,7 @@ function Results({ venues, onSelect }: VenueSearchProps) {
       emptyMessage={t("search.no_results")}
       rowHeight={72}
       renderItem={(item) => <VenueRow venue={item.venue} />}
+      footer={<SuggestVenue key={query} name={query.trim()} />}
     />
   );
 }

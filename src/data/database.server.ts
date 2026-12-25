@@ -19,7 +19,7 @@ const CATEGORIES: Record<DataMode, string> = {
 
 let pool: pg.Pool | undefined;
 
-function getPool(): pg.Pool {
+export function getPool(): pg.Pool {
   if (!pool) {
     const url = new URL(process.env.DATABASE_URL!);
     const isLocal = ["localhost", "127.0.0.1"].includes(url.hostname);

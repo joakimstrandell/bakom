@@ -19,6 +19,7 @@ import { ScoreBadge } from "./ScoreBadge";
 import { UpcomingBadges } from "./UpcomingBadges";
 import { StarDisplay, PipDisplay } from "./Ratings";
 import { ReviewQuotes } from "./ReviewQuotes";
+import { SuggestChange } from "./SuggestDialogs";
 import styles from "./RestaurantDetail.module.css";
 
 const MICHELIN_LABELS: Record<MichelinDistinction, string> = {
@@ -321,6 +322,9 @@ export default function RestaurantDetail({
 
         <SourceRatings venue={r} />
         {r.quotes && r.quotes.length > 0 && <ReviewQuotes quotes={r.quotes} />}
+        <Section>
+          <SuggestChange venue={r} />
+        </Section>
       </PanelBody>
     </>
   );
