@@ -123,16 +123,31 @@
     "message_placeholder": "Berätta vad du tycker, rapportera fel, eller föreslå förbättringar...",
     "name": "Namn",
     "name_placeholder": "Ditt namn",
-    "name_optional": "(valfritt)",
     "email": "E-post",
     "email_placeholder": "din@email.se",
-    "email_optional": "(valfritt)",
     "submit": "Skicka feedback",
-    "sending": "Skickar...",
     "success_title": "Tack för din feedback!",
-    "success_message": "Vi uppskattar att du hör av dig.",
-    "error": "Något gick fel",
-    "required": "(krävs)"
+    "success_message": "Vi uppskattar att du hör av dig."
+  },
+  "form": {
+    "error": "Det gick inte att skicka. Försök igen senare.",
+    "sending": "Skickar...",
+    "required": "(krävs)",
+    "optional": "(valfritt)"
+  },
+  "suggest": {
+    "change": "Föreslå ändring",
+    "change_title": "Föreslå ändring för {{name}}",
+    "change_message": "Vad stämmer inte?",
+    "change_placeholder": "Till exempel: stängt för gott, ny adress eller andra öppettider",
+    "venue": "Föreslå ett ställe",
+    "venue_name": "Namn",
+    "venue_city": "Ort",
+    "venue_message": "Mer om stället",
+    "venue_placeholder": "Till exempel en länk eller adress",
+    "submit": "Skicka förslag",
+    "success_title": "Tack för förslaget!",
+    "success_message": "Det granskas i natt. Stämmer det syns ändringen i appen dagen efter."
   },
   "location": {
     "not_supported": "Geolokalisering stöds inte av din webbläsare.",
