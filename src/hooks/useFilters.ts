@@ -1,5 +1,5 @@
 import { useReducer, useMemo } from "react";
-import type { RankedVenue } from "../lib/sides";
+import type { RankedVenue } from "../lib/sorting";
 import type { MichelinDistinction, WhiteGuideClassification } from "../types";
 import {
   filterRestaurants,

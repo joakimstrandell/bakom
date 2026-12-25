@@ -41,6 +41,9 @@ type BaseRow = {
   lat: number;
   lng: number;
   google_rating: number | null;
+  score: number;
+  rank_national: number | null;
+  rank_region: number | null;
   critic_score: number | null;
   critic_rank_national: number | null;
   critic_rank_region: number | null;
@@ -126,6 +129,7 @@ function toSide(
 }
 
 function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links"> {
+  const total = toSide(row.score || null, row.rank_national, row.rank_region);
   const critics = toSide(row.critic_score, row.critic_rank_national, row.critic_rank_region);
   const people = toSide(row.people_score, row.people_rank_national, row.people_rank_region);
   return {
@@ -143,6 +147,7 @@ function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links">
     ...(row.hours?.length && { hours: row.hours }),
     ...(row.opened_on && { openedOn: row.opened_on }),
     ...(row.trending && { trending: true }),
+    ...(total && { total }),
     ...(critics && { critics }),
     ...(people && { people }),
   };

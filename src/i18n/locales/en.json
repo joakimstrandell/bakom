@@ -83,25 +83,23 @@
     "fika_other": "{{count}} fika spots",
     "hotels_one": "{{count}} hotel",
     "hotels_other": "{{count}} hotels",
-    "sort_name": "Sort by name",
-    "sort_score": "Sort by score",
-    "sort_distance": "Sort by distance",
-    "empty": "No places match your filters",
-    "rank_sweden": "#{{rank}} Sweden",
-    "rank_region": "#{{rank}} {{region}}",
-    "sort": "Sort by",
-    "by_score": "Score",
-    "by_name": "Name",
-    "by_distance": "Distance"
+    "empty": "No places match your filters"
   },
-  "sides": {
-    "label": "Whose ratings",
-    "people": "People",
+  "sort": {
+    "label": "Sort by",
+    "total": "Overall",
     "critics": "Critics",
-    "people_score": "People's score",
+    "people": "People",
+    "distance": "Distance",
+    "name": "Name",
+    "total_hint": "Critics and people combined",
+    "critics_hint": "Only reviewed places",
+    "people_hint": "Ratings from visitors",
+    "distance_hint": "Nearest first",
+    "name_hint": "A to Z",
+    "total_score": "Overall score",
     "critics_score": "Critics' score",
-    "people_missing": "No votes yet",
-    "critics_missing": "Not reviewed"
+    "people_score": "People's score"
   },
   "detail": {
     "ratings": "Ratings",

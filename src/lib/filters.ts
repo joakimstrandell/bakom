@@ -1,5 +1,5 @@
 import type { MichelinDistinction, WhiteGuideClassification } from "../types";
-import type { RankedVenue } from "./sides";
+import type { RankedVenue } from "./sorting";
 import { isNew, type UpcomingFilter } from "./upcoming";
 import { isOpen, opensToday, servesMeal, type MealType } from "./isOpen";
 

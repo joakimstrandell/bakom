@@ -1,0 +1,18 @@
+@layer app {
+  /* Where there is little room, only the current category shows its name */
+  @media (max-width: 1023px) {
+    .link:not([aria-current]) .label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+
+    .link:not([aria-current]) {
+      position: relative;
+      padding-inline: var(--space-2);
+    }
+  }
+}

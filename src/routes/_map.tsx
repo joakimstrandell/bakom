@@ -19,7 +19,7 @@ import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
 import RestaurantList from "../components/RestaurantList";
-import { SideSwitch } from "../components/SideSwitch";
+import { SortSelect } from "../components/SortSelect";
 import { VenueSearch } from "../components/VenueSearch";
 import { CATEGORY_ROUTES, VENUE_ROUTES, parseMapPath } from "../data/categories";
 import {
@@ -32,8 +32,8 @@ import {
 import type { VenueSummary } from "../types";
 import { useFilters } from "../hooks/useFilters";
 import { useLocation } from "../hooks/useLocation";
-import { useSide } from "../hooks/useSide";
-import { listedBySide, rankBySide } from "../lib/sides";
+import { useSort } from "../hooks/useSort";
+import { listedByScore, rankByScore, shownScore, type SortOption } from "../lib/sorting";
 import { type RegionFilter, DEFAULT_REGION } from "../lib/regions";
 import { Badge, Button, IconButton, Panel, Text, VisuallyHidden, useIsDesktop } from "../ui";
 import styles from "./_map.module.css";
@@ -106,10 +106,14 @@ function MapLayout() {
 
   const [region, setRegion] = useState<RegionFilter>(DEFAULT_REGION);
 
-  // Scores, order and which venues are listed follow the chosen side
-  const [side, setSide] = useSide();
-  const rankedVenues = useMemo(() => rankBySide(allData, side), [allData, side]);
-  const allRestaurants = useMemo(() => listedBySide(rankedVenues, side), [rankedVenues, side]);
+  // The list, the map and the score filter all use the score of the chosen order
+  const [sort, setSort] = useSort();
+  const scoreKind = shownScore(sort);
+  const rankedVenues = useMemo(() => rankByScore(allData, scoreKind), [allData, scoreKind]);
+  const allRestaurants = useMemo(
+    () => listedByScore(rankedVenues, scoreKind),
+    [rankedVenues, scoreKind]
+  );
 
   // ─── Filter State (via useReducer hook) ────────────────────────
   // First filter by region, then apply other filters
@@ -129,6 +133,11 @@ function MapLayout() {
   // ─── UI State ──────────────────────────────────────────────────
   const desktop = useIsDesktop();
   const location = useLocation();
+  const changeSort = async (next: SortOption) => {
+    // Distance needs a position. Stay on the current order until there is one.
+    if (next === "distance" && !location.location && !(await location.locate())) return;
+    setSort(next);
+  };
   const [filtersOpen, setFiltersOpen] = useState(false);
   // On a phone, the list and the map take turns. On a desktop both show.
   const [mobileView, setMobileView] = useState<"map" | "list">("map");
@@ -186,6 +195,12 @@ function MapLayout() {
         </VisuallyHidden>
         <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
         <CategoryNav current={target.mode} className={styles.categories} />
+        <SortSelect
+          value={sort}
+          onChange={changeSort}
+          distanceDisabled={location.denied}
+          className={styles.sort}
+        />
         <div className={styles.tools}>
           <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
           <FeedbackDialog />
@@ -212,12 +227,9 @@ function MapLayout() {
             restaurants={filtered}
             selectedId={selectedId}
             userLocation={location.location}
-            locationDenied={location.denied}
-            onRequestLocation={location.locate}
             onClearFilters={() => dispatch({ type: "CLEAR_ALL" })}
             dataMode={dataMode}
-            side={side}
-            onSideChange={setSide}
+            sort={sort}
           />
         </div>
 
@@ -235,8 +247,6 @@ function MapLayout() {
               />
             </Suspense>
           </ClientOnly>
-          {/* On a phone the list, with its own switch, is hidden behind the map */}
-          <SideSwitch value={side} onChange={setSide} className={styles.mapSide} />
           <div className={styles.locate}>
             <LocateButton {...location} />
           </div>
@@ -275,7 +285,7 @@ function MapLayout() {
             filtered={filtered.length}
             hasActiveFilters={hasActiveFilters}
             dataMode={dataMode}
-            side={side}
+            scoreKind={scoreKind}
             cuisines={cuisines}
           />
         </Panel>

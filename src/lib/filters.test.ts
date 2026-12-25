@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { filterRestaurants, DEFAULT_FILTERS, type FilterState } from "./filters";
-import type { RankedVenue } from "./sides";
+import type { RankedVenue } from "./sorting";
 
 // ── Test fixtures ───────────────────────────────────────────────
 

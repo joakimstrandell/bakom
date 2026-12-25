@@ -17,6 +17,13 @@
     color: #fff;
   }
 
+  .sm {
+    width: 1.75rem;
+    height: 1.5rem;
+    border-radius: var(--radius-sm);
+    font-size: var(--text-xs);
+  }
+
   .md {
     width: 2.25rem;
     height: 2.25rem;

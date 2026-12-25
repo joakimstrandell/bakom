@@ -95,6 +95,7 @@ export function venueHead(venue: Restaurant | undefined, type: VenueType): HeadC
   if (venue.cuisine) parts.push(venue.cuisine);
   if (venue.address && venue.city) parts.push(`${venue.address}, ${venue.city}`);
   else if (venue.city) parts.push(venue.city);
+  if (venue.total) parts.push(`Bakom-poäng: ${venue.total.score}/100`);
   if (venue.critics) parts.push(`Kritikerna: ${venue.critics.score}/100`);
   if (venue.people) parts.push(`Folket: ${venue.people.score}/100`);
 

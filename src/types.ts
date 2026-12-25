@@ -63,7 +63,7 @@ export type VenueQuote = {
   year?: number;
 };
 
-/** What one side, critics or people, thinks of a place. */
+/** A score with its ranks: from critics, from people, or from both combined. */
 export type SideScore = {
   score: number; // 0–100
   rank?: number; // 1 is best in Sweden, within the category
@@ -90,6 +90,7 @@ export type Restaurant = {
   links: SourceLinks;
   googleRatingCount?: number;
   thatsupReviewCount?: number;
+  total?: SideScore; // The average of the two below, or the only one there is
   critics?: SideScore; // Guides and newspapers
   people?: SideScore; // Visitors on Google, Thatsup and Krogguiden
   metroRegion?: MetroRegion; // stockholm, gothenburg, malmo, or sweden (rest)
@@ -122,6 +123,7 @@ export type VenueSummary = Pick<
   | "lat"
   | "lng"
   | "ratings"
+  | "total"
   | "critics"
   | "people"
   | "metroRegion"

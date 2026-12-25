@@ -7,7 +7,7 @@ import styles from "./ScoreBadge.module.css";
 
 type ScoreBadgeProps = Omit<ComponentProps<"span">, "children"> & {
   score: number | undefined;
-  size?: "md" | "lg";
+  size?: "sm" | "md" | "lg";
 };
 
 export function ScoreBadge({ score, size = "md", className, ...props }: ScoreBadgeProps) {

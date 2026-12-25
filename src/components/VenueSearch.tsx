@@ -1,7 +1,7 @@
 import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Search } from "lucide-react";
-import type { RankedVenue } from "../lib/sides";
+import type { RankedVenue } from "../lib/sorting";
 import {
   Button,
   Dialog,

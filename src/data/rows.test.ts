@@ -21,6 +21,9 @@ const row: VenueRow = {
   lat: 59.3456789123,
   lng: 18.1,
   google_rating: 4.5,
+  score: 90,
+  rank_national: 7,
+  rank_region: null,
   critic_score: 89.96,
   critic_rank_national: 5,
   critic_rank_region: null,
@@ -76,6 +79,7 @@ describe("toVenue", () => {
 
   it("keeps the score of the side that rated it", () => {
     expect(venue.critics).toEqual({ score: 90, rank: 5 });
+    expect(venue.total).toEqual({ score: 90, rank: 7 });
   });
 
   it("leaves out empty fields", () => {
@@ -87,10 +91,10 @@ describe("toVenue", () => {
 
 describe("toSummary", () => {
   it("shows a new place without a score", () => {
-    const isNew = { critic_score: null, critic_rank_national: null, opened_on: "2026-12-18", trending: true };
+    const isNew = { score: 0, rank_national: null, critic_score: null, critic_rank_national: null, opened_on: "2026-12-18", trending: true };
     const summary = toSummary({ ...row, ...isNew, ratings: null });
     expect(summary).toMatchObject({ openedOn: "2026-12-18", trending: true });
-    expect(summary.critics).toBeUndefined();
+    expect(summary.total).toBeUndefined();
   });
 
   it("has ratings but no detail-only fields", () => {

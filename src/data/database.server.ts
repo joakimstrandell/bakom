@@ -47,7 +47,8 @@ export function getPool(): pg.Pool {
 const LISTED = `v.removed_at is null and v.lat is not null and v.lng is not null
   and (v.score > 0 or v.opened_on is not null or v.trending)`;
 
-const SCORES = `v.critic_score, v.critic_rank_national, v.critic_rank_region,
+const SCORES = `v.score, v.rank_national, v.rank_region,
+         v.critic_score, v.critic_rank_national, v.critic_rank_region,
          v.people_score, v.people_rank_national, v.people_rank_region`;
 
 const LIST_SQL = `
@@ -59,7 +60,7 @@ const LIST_SQL = `
           where s.venue_id = v.id and s.rating is not null) as ratings
   from public.venues v
   where v.category = $1 and ${LISTED}
-  order by v.people_rank_national, v.critic_rank_national, v.slug`;
+  order by v.rank_national, v.slug`;
 
 type CachedList = { venues: Promise<VenueSummary[]>; loadedAt: number; refreshing: boolean };
 

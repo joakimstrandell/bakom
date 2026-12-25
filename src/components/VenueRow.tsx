@@ -1,5 +1,5 @@
 import { priceLabel } from "../lib/price";
-import type { RankedVenue } from "../lib/sides";
+import type { RankedVenue } from "../lib/sorting";
 import { Text } from "../ui";
 import { ScoreBadge } from "./ScoreBadge";
 import { UpcomingBadges } from "./UpcomingBadges";

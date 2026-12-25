@@ -7,7 +7,7 @@ import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
-import type { RankedVenue } from "../lib/sides";
+import type { RankedVenue } from "../lib/sorting";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
 import "./Map.css";

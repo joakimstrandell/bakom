@@ -83,25 +83,23 @@
     "fika_other": "{{count}} fikaställen",
     "hotels_one": "{{count}} hotell",
     "hotels_other": "{{count}} hotell",
-    "sort_name": "Sortera efter namn",
-    "sort_score": "Sortera efter poäng",
-    "sort_distance": "Sortera efter avstånd",
-    "empty": "Inga ställen matchar dina filter",
-    "rank_sweden": "#{{rank}} Sverige",
-    "rank_region": "#{{rank}} {{region}}",
-    "sort": "Sortera efter",
-    "by_score": "Poäng",
-    "by_name": "Namn",
-    "by_distance": "Avstånd"
+    "empty": "Inga ställen matchar dina filter"
   },
-  "sides": {
-    "label": "Vems betyg",
+  "sort": {
+    "label": "Sortera efter",
+    "total": "Totalt",
+    "critics": "Kritiker",
     "people": "Folket",
-    "critics": "Kritikerna",
-    "people_score": "Folkets poäng",
+    "distance": "Avstånd",
+    "name": "Namn",
+    "total_hint": "Kritiker och folket ihop",
+    "critics_hint": "Bara recenserade ställen",
+    "people_hint": "Betyg från besökare",
+    "distance_hint": "Närmast först",
+    "name_hint": "A till Ö",
+    "total_score": "Totalpoäng",
     "critics_score": "Kritikernas poäng",
-    "people_missing": "Inga röster än",
-    "critics_missing": "Inte recenserad"
+    "people_score": "Folkets poäng"
   },
   "detail": {
     "ratings": "Betyg",

@@ -18,6 +18,7 @@ export function toVenueSummary(venue: Restaurant): VenueSummary {
     lat: roundCoordinate(venue.lat),
     lng: roundCoordinate(venue.lng),
     ratings: venue.ratings,
+    total: venue.total,
     critics: venue.critics,
     people: venue.people,
     metroRegion: venue.metroRegion,

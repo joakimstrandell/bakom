@@ -3,7 +3,6 @@ import { Clock, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-re
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { priceLabel } from "../lib/price";
-import { SIDES } from "../lib/sides";
 import {
   Button,
   Collapsible,
@@ -75,39 +74,36 @@ type Venue = VenueSummary & Partial<Restaurant>;
 
 // ─── Scores ─────────────────────────────────────────────────────
 
-/** Both scores side by side, with the rank from each. */
-function Scores({ venue }: { venue: Venue }) {
+/** Ranks by the combined score, then the two scores behind it. */
+function ScoreSummary({ venue }: { venue: Venue }) {
   const { t } = useTranslation();
-  const region = venue.metroRegion;
+  const { total, metroRegion: region } = venue;
+  const ranks = [
+    total?.rankRegion != null &&
+      region &&
+      region !== "sweden" &&
+      t("detail.rank_region", { rank: total.rankRegion, region: t(`regions.${region}`) }),
+    total?.rank != null && t("detail.rank_sweden", { rank: total.rank }),
+  ].filter(Boolean);
+
   return (
-    <dl className={styles.scores}>
-      {SIDES.map((side) => {
-        const result = venue[side];
-        const ranks = result && [
-          region && region !== "sweden" && result.rankRegion != null
-            ? t("detail.rank_region", { rank: result.rankRegion, region: t(`regions.${region}`) })
-            : null,
-          result.rank != null ? t("detail.rank_sweden", { rank: result.rank }) : null,
-        ];
-        return (
-          <div key={side} className={styles.score}>
-            <dt>
-              <Text variant="label" render={<span />}>
-                {t(`sides.${side}`)}
-              </Text>
-            </dt>
+    <div className={styles.summary}>
+      <dl className={styles.scores}>
+        {(["critics", "people"] as const).map((kind) => (
+          <div key={kind}>
+            <dt>{t(`sort.${kind}`)}</dt>
             <dd>
-              <ScoreBadge score={result?.score} size="lg" />
-              <Text variant="caption" muted render={<span />} className={styles.ranks}>
-                {ranks
-                  ? ranks.filter(Boolean).map((rank) => <span key={rank}>{rank}</span>)
-                  : t(`sides.${side}_missing`)}
-              </Text>
+              <ScoreBadge score={venue[kind]?.score} size="sm" />
             </dd>
           </div>
-        );
-      })}
-    </dl>
+        ))}
+      </dl>
+      {ranks.length > 0 && (
+        <Text variant="caption" muted>
+          {ranks.join(" · ")}
+        </Text>
+      )}
+    </div>
   );
 }
 
@@ -278,14 +274,19 @@ export default function RestaurantDetail({
   return (
     <>
       <PanelHeader closeLabel={t("detail.close")}>
-        <PanelTitle>{r.name}</PanelTitle>
-        {facts && <Text muted>{facts}</Text>}
-        <UpcomingBadges venue={r} />
+        <div className={styles.intro}>
+          <ScoreBadge score={r.total?.score} size="lg" />
+          <div className={styles.names}>
+            <PanelTitle>{r.name}</PanelTitle>
+            {facts && <Text muted>{facts}</Text>}
+            <UpcomingBadges venue={r} />
+          </div>
+        </div>
       </PanelHeader>
 
       <PanelBody>
         <Section>
-          <Scores venue={r} />
+          <ScoreSummary venue={r} />
           <div className={styles.actions}>
             <Button
               render={

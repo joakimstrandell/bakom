@@ -12,25 +12,19 @@ import { Link } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { VENUE_ROUTES, type DataMode } from "../data/categories";
 import { calculateDistance, formatDistance } from "../lib/distance";
-import type { RankedVenue, Side } from "../lib/sides";
-import { Button, Segment, SegmentedControl, Text } from "../ui";
-import { SideSwitch } from "./SideSwitch";
+import { shownScore, type RankedVenue, type SortOption } from "../lib/sorting";
+import { Button, Text, VisuallyHidden } from "../ui";
 import { VenueRow } from "./VenueRow";
 import styles from "./RestaurantList.module.css";
-
-type SortOption = "name" | "score" | "distance";
 
 type RestaurantListProps = {
   /** Best first */
   restaurants: RankedVenue[];
   selectedId: string | undefined;
   userLocation: { lat: number; lng: number } | null;
-  locationDenied: boolean;
-  onRequestLocation: () => Promise<boolean>;
   onClearFilters: () => void;
   dataMode: DataMode;
-  side: Side;
-  onSideChange: (side: Side) => void;
+  sort: SortOption;
 };
 
 const ROW_HEIGHT = 80;
@@ -39,22 +33,12 @@ export default function RestaurantList({
   restaurants,
   selectedId,
   userLocation,
-  locationDenied,
-  onRequestLocation,
   onClearFilters,
   dataMode,
-  side,
-  onSideChange,
+  sort,
 }: RestaurantListProps) {
   const { t } = useTranslation();
-  const [sortBy, setSortBy] = useState<SortOption>("score");
   const scroller = useRef<HTMLDivElement>(null);
-
-  const handleSort = async (next: string | null) => {
-    // Distance needs a position. Stay on the current order until there is one.
-    if (next === "distance" && !userLocation && !(await onRequestLocation())) return;
-    if (next) setSortBy(next as SortOption);
-  };
 
   // Calculate distances for all restaurants (memoized)
   const distances = useMemo(() => {
@@ -70,9 +54,9 @@ export default function RestaurantList({
 
   const sortedRestaurants = useMemo(() => {
     // Already sorted by score
-    if (sortBy === "score") return restaurants;
+    if (sort === shownScore(sort)) return restaurants;
     const sorted = [...restaurants];
-    if (sortBy === "name") {
+    if (sort === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name, "sv"));
     } else {
       sorted.sort(
@@ -80,7 +64,7 @@ export default function RestaurantList({
       );
     }
     return sorted;
-  }, [restaurants, sortBy, distances]);
+  }, [restaurants, sort, distances]);
 
   // Track hydration — render static list during SSR for search engines
   const [mounted, setMounted] = useState(false);
@@ -105,7 +89,7 @@ export default function RestaurantList({
     venue: RankedVenue,
     props?: { ref: Ref<HTMLLIElement>; style: CSSProperties; "data-index": number }
   ) => {
-    const distance = sortBy === "distance" ? distances.get(venue.id) : undefined;
+    const distance = sort === "distance" ? distances.get(venue.id) : undefined;
     return (
       <li key={venue.id} className={styles.item} {...props}>
         <Link
@@ -125,21 +109,9 @@ export default function RestaurantList({
 
   return (
     <div className={styles.root}>
-      <div className={styles.header}>
-        <SideSwitch value={side} onChange={onSideChange} />
-        <div role="status">
-          <Text variant="label" render={<h2 />}>
-            {t(`list.${dataMode}`, { count: restaurants.length })}
-          </Text>
-        </div>
-        <SegmentedControl aria-label={t("list.sort")} value={sortBy} onValueChange={handleSort}>
-          <Segment value="score">{t("list.by_score")}</Segment>
-          <Segment value="distance" disabled={locationDenied}>
-            {t("list.by_distance")}
-          </Segment>
-          <Segment value="name">{t("list.by_name")}</Segment>
-        </SegmentedControl>
-      </div>
+      <VisuallyHidden>
+        <h2 role="status">{t(`list.${dataMode}`, { count: restaurants.length })}</h2>
+      </VisuallyHidden>
 
       {/* List — static during SSR for SEO, virtualized on client */}
       <div ref={scroller} className={styles.scroller}>
