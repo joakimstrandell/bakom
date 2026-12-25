@@ -19,6 +19,7 @@ import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
 import RestaurantList from "../components/RestaurantList";
+import { SideSwitch } from "../components/SideSwitch";
 import { VenueSearch } from "../components/VenueSearch";
 import { CATEGORY_ROUTES, VENUE_ROUTES, parseMapPath } from "../data/categories";
 import {
@@ -31,6 +32,8 @@ import {
 import type { VenueSummary } from "../types";
 import { useFilters } from "../hooks/useFilters";
 import { useLocation } from "../hooks/useLocation";
+import { useSide } from "../hooks/useSide";
+import { listedBySide, rankBySide } from "../lib/sides";
 import { type RegionFilter, DEFAULT_REGION } from "../lib/regions";
 import { Badge, Button, IconButton, Panel, Text, VisuallyHidden, useIsDesktop } from "../ui";
 import styles from "./_map.module.css";
@@ -103,8 +106,10 @@ function MapLayout() {
 
   const [region, setRegion] = useState<RegionFilter>(DEFAULT_REGION);
 
-  // All venues for the map
-  const allRestaurants = allData;
+  // Scores, order and which venues are listed follow the chosen side
+  const [side, setSide] = useSide();
+  const rankedVenues = useMemo(() => rankBySide(allData, side), [allData, side]);
+  const allRestaurants = useMemo(() => listedBySide(rankedVenues, side), [rankedVenues, side]);
 
   // ─── Filter State (via useReducer hook) ────────────────────────
   // First filter by region, then apply other filters
@@ -182,7 +187,7 @@ function MapLayout() {
         <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
         <CategoryNav current={target.mode} className={styles.categories} />
         <div className={styles.tools}>
-          <VenueSearch venues={allRestaurants} onSelect={selectVenue} />
+          <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
           <FeedbackDialog />
           <IconButton
             variant={activeFilterCount > 0 ? "solid" : "outline"}
@@ -211,6 +216,8 @@ function MapLayout() {
             onRequestLocation={location.locate}
             onClearFilters={() => dispatch({ type: "CLEAR_ALL" })}
             dataMode={dataMode}
+            side={side}
+            onSideChange={setSide}
           />
         </div>
 
@@ -228,6 +235,8 @@ function MapLayout() {
               />
             </Suspense>
           </ClientOnly>
+          {/* On a phone the list, with its own switch, is hidden behind the map */}
+          <SideSwitch value={side} onChange={setSide} className={styles.mapSide} />
           <div className={styles.locate}>
             <LocateButton {...location} />
           </div>
@@ -266,6 +275,7 @@ function MapLayout() {
             filtered={filtered.length}
             hasActiveFilters={hasActiveFilters}
             dataMode={dataMode}
+            side={side}
             cuisines={cuisines}
           />
         </Panel>

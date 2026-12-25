@@ -23,7 +23,8 @@ export function homeHead(): HeadConfig {
   const t = i18n.t.bind(i18n);
   const title = SITE_NAME;
   const description = t("seo.home_description", {
-    defaultValue: "Upptäck och jämför Sveriges bästa restauranger — betyg från Michelin, White Guide, Google och mer, samlade på ett ställe.",
+    defaultValue:
+      "Upptäck och jämför Sveriges bästa restauranger — betyg från Michelin, White Guide, Google och mer, samlade på ett ställe.",
   });
 
   return {
@@ -43,15 +44,18 @@ export function homeHead(): HeadConfig {
 const LISTING_DEFAULTS: Record<string, { title: string; description: string }> = {
   bars: {
     title: "Barer",
-    description: "Upptäck och jämför Sveriges bästa barer — betyg från Michelin, White Guide, Google och mer.",
+    description:
+      "Upptäck och jämför Sveriges bästa barer — betyg från Michelin, White Guide, Google och mer.",
   },
   fika: {
     title: "Fika",
-    description: "Upptäck och jämför Sveriges bästa caféer, bagerier och konditorier — betyg samlade på ett ställe.",
+    description:
+      "Upptäck och jämför Sveriges bästa caféer, bagerier och konditorier — betyg samlade på ett ställe.",
   },
   hotels: {
     title: "Hotell",
-    description: "Upptäck och jämför Sveriges bästa hotell — betyg från Michelin, White Guide och mer.",
+    description:
+      "Upptäck och jämför Sveriges bästa hotell — betyg från Michelin, White Guide och mer.",
   },
 };
 
@@ -91,8 +95,8 @@ export function venueHead(venue: Restaurant | undefined, type: VenueType): HeadC
   if (venue.cuisine) parts.push(venue.cuisine);
   if (venue.address && venue.city) parts.push(`${venue.address}, ${venue.city}`);
   else if (venue.city) parts.push(venue.city);
-  if (venue.bakomScore != null) parts.push(`Bakom-poäng: ${venue.bakomScore}/100`);
-  if (venue.bakomRank != null) parts.push(`#${venue.bakomRank} i Sverige`);
+  if (venue.critics) parts.push(`Kritikerna: ${venue.critics.score}/100`);
+  if (venue.people) parts.push(`Folket: ${venue.people.score}/100`);
 
   const description = parts.join(" · ");
 

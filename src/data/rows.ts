@@ -4,6 +4,7 @@ import type {
   MetroRegion,
   MichelinDistinction,
   Restaurant,
+  SideScore,
   SourceLinks,
   SourceRatings,
   VenueQuote,
@@ -40,9 +41,12 @@ type BaseRow = {
   lat: number;
   lng: number;
   google_rating: number | null;
-  score: number;
-  rank_national: number | null;
-  rank_region: number | null;
+  critic_score: number | null;
+  critic_rank_national: number | null;
+  critic_rank_region: number | null;
+  people_score: number | null;
+  people_rank_national: number | null;
+  people_rank_region: number | null;
   metro_region: MetroRegion;
   /** YYYY-MM-DD */
   opened_on: string | null;
@@ -57,7 +61,6 @@ export type VenueRow = BaseRow & {
   website: string | null;
   google_rating_count: number | null;
   google_maps_uri: string | null;
-  score_raw: number;
   sources: SourceRow[] | null;
 };
 
@@ -113,7 +116,18 @@ function toRatings(
   return ratings;
 }
 
+function toSide(
+  score: number | null,
+  rank: number | null,
+  rankRegion: number | null
+): SideScore | undefined {
+  if (score == null) return undefined;
+  return { score: Math.round(score), ...(rank != null && { rank }), ...(rankRegion != null && { rankRegion }) };
+}
+
 function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links"> {
+  const critics = toSide(row.critic_score, row.critic_rank_national, row.critic_rank_region);
+  const people = toSide(row.people_score, row.people_rank_national, row.people_rank_region);
   return {
     id: row.slug,
     name: row.name,
@@ -122,9 +136,6 @@ function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links">
     lat: row.lat,
     lng: row.lng,
     ratings,
-    // New places are listed before anyone has rated them
-    bakomScore: row.score || null,
-    bakomRank: row.rank_national,
     metroRegion: row.metro_region,
     // Left out when empty, so they take no space in the response
     ...(row.price_range && { priceRange: row.price_range }),
@@ -132,7 +143,8 @@ function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links">
     ...(row.hours?.length && { hours: row.hours }),
     ...(row.opened_on && { openedOn: row.opened_on }),
     ...(row.trending && { trending: true }),
-    ...(row.rank_region != null && { bakomRankRegion: row.rank_region }),
+    ...(critics && { critics }),
+    ...(people && { people }),
   };
 }
 
@@ -182,7 +194,6 @@ export function toVenue(row: VenueRow): Restaurant {
   return {
     ...toBase(row, ratings),
     links,
-    bakomScoreRaw: Math.round(row.score_raw * 10) / 10,
     ...(row.phone && { phone: row.phone }),
     ...(row.website && { website: row.website }),
     ...(row.google_rating_count && { googleRatingCount: row.google_rating_count }),

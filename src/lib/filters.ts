@@ -1,4 +1,5 @@
-import type { VenueSummary, MichelinDistinction, WhiteGuideClassification } from "../types";
+import type { MichelinDistinction, WhiteGuideClassification } from "../types";
+import type { RankedVenue } from "./sides";
 import { isNew, type UpcomingFilter } from "./upcoming";
 import { isOpen, opensToday, servesMeal, type MealType } from "./isOpen";
 
@@ -12,7 +13,7 @@ export type FilterState = {
   selectedCuisines: Set<string>;
   selectedPrices: Set<string>;
   // Range sliders (min-max intervals)
-  bakomScore: Range; // 0-100
+  score: Range; // 0-100
   krogguiden: Range; // 0-5 (0.1 step)
   google: Range; // 0-5 (0.1 step)
   svd: Range; // 0-6
@@ -34,7 +35,7 @@ export const DEFAULT_FILTERS: FilterState = {
   searchQuery: "",
   selectedCuisines: new Set(),
   selectedPrices: new Set(),
-  bakomScore: { min: 0, max: 100 },
+  score: { min: 0, max: 100 },
   krogguiden: { min: 0, max: 5 },
   google: { min: 0, max: 5 },
   svd: { min: 0, max: 6 },
@@ -72,10 +73,7 @@ function inRange(
  * Filter a list of restaurants by the given filter state.
  * Pure function — no side effects, easily testable.
  */
-export function filterRestaurants(
-  restaurants: VenueSummary[],
-  filters: FilterState
-): VenueSummary[] {
+export function filterRestaurants(restaurants: RankedVenue[], filters: FilterState): RankedVenue[] {
   const query = filters.searchQuery.toLowerCase().trim();
 
   return restaurants.filter((r) => {
@@ -108,8 +106,8 @@ export function filterRestaurants(
       if (!matches) return false;
     }
 
-    // Bakom Score range (0-100)
-    if (!inRange(r.bakomScore, filters.bakomScore, 0, 100)) return false;
+    // Score of the chosen side (0-100)
+    if (!inRange(r.score, filters.score, 0, 100)) return false;
 
     // Krogguiden range (0-5)
     if (!inRange(r.ratings.krogguiden, filters.krogguiden, 0, 5)) return false;

@@ -3,8 +3,8 @@ import { Clock, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-re
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { priceLabel } from "../lib/price";
+import { SIDES } from "../lib/sides";
 import {
-  Badge,
   Button,
   Collapsible,
   CollapsiblePanel,
@@ -72,6 +72,44 @@ function getHoursByDay(
 }
 
 type Venue = VenueSummary & Partial<Restaurant>;
+
+// ─── Scores ─────────────────────────────────────────────────────
+
+/** Both scores side by side, with the rank from each. */
+function Scores({ venue }: { venue: Venue }) {
+  const { t } = useTranslation();
+  const region = venue.metroRegion;
+  return (
+    <dl className={styles.scores}>
+      {SIDES.map((side) => {
+        const result = venue[side];
+        const ranks = result && [
+          region && region !== "sweden" && result.rankRegion != null
+            ? t("detail.rank_region", { rank: result.rankRegion, region: t(`regions.${region}`) })
+            : null,
+          result.rank != null ? t("detail.rank_sweden", { rank: result.rank }) : null,
+        ];
+        return (
+          <div key={side} className={styles.score}>
+            <dt>
+              <Text variant="label" render={<span />}>
+                {t(`sides.${side}`)}
+              </Text>
+            </dt>
+            <dd>
+              <ScoreBadge score={result?.score} size="lg" />
+              <Text variant="caption" muted render={<span />} className={styles.ranks}>
+                {ranks
+                  ? ranks.filter(Boolean).map((rank) => <span key={rank}>{rank}</span>)
+                  : t(`sides.${side}_missing`)}
+              </Text>
+            </dd>
+          </div>
+        );
+      })}
+    </dl>
+  );
+}
 
 // ─── Ratings ────────────────────────────────────────────────────
 
@@ -240,33 +278,14 @@ export default function RestaurantDetail({
   return (
     <>
       <PanelHeader closeLabel={t("detail.close")}>
-        <div className={styles.intro}>
-          <ScoreBadge score={r.bakomScore} size="lg" />
-          <div className={styles.names}>
-            <PanelTitle>{r.name}</PanelTitle>
-            {facts && <Text muted>{facts}</Text>}
-            <UpcomingBadges venue={r} />
-          </div>
-        </div>
+        <PanelTitle>{r.name}</PanelTitle>
+        {facts && <Text muted>{facts}</Text>}
+        <UpcomingBadges venue={r} />
       </PanelHeader>
 
       <PanelBody>
         <Section>
-          {r.bakomRank != null && (
-            <div className={styles.ranks}>
-              {r.bakomRank <= 50 && <Badge>{t("detail.top50")}</Badge>}
-              <Text variant="caption" muted>
-                {t("detail.rank_sweden", { rank: r.bakomRank })}
-                {r.metroRegion &&
-                  r.metroRegion !== "sweden" &&
-                  r.bakomRankRegion != null &&
-                  ` · ${t("detail.rank_region", {
-                    rank: r.bakomRankRegion,
-                    region: t(`regions.${r.metroRegion}`),
-                  })}`}
-              </Text>
-            </div>
-          )}
+          <Scores venue={r} />
           <div className={styles.actions}>
             <Button
               render={

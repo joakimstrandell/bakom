@@ -7,6 +7,7 @@ import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
+import type { RankedVenue } from "../lib/sides";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
 import "./Map.css";
@@ -81,18 +82,18 @@ const scoreIconCache: Record<string, L.Icon> = {};
 
 // ─── Marker Icon Factory ─────────────────────────────────────────
 
-function getMarkerIcon(r: VenueSummary, isSelected: boolean = false): L.Icon {
+function getMarkerIcon(r: RankedVenue, isSelected: boolean = false): L.Icon {
   // All selected pins use the same black icon
   if (isSelected) {
     return selectedIcon;
   }
 
-  if (r.bakomScore == null) {
+  if (r.score == null) {
     return grayIcon;
   }
 
   // Round to nearest 5 for caching (max 21 unique icons)
-  const rounded = Math.round(r.bakomScore / 5) * 5;
+  const rounded = Math.round(r.score / 5) * 5;
   const key = String(rounded);
 
   if (!scoreIconCache[key]) {
@@ -251,7 +252,7 @@ function PanToSelected({
 // ─── Main Map Component ──────────────────────────────────────────
 
 type MapProps = {
-  restaurants: VenueSummary[];
+  restaurants: RankedVenue[];
   userLocation: UserLocation;
   selectedRestaurant?: VenueSummary | null;
   onSelectRestaurant?: (restaurant: VenueSummary) => void;

@@ -94,6 +94,15 @@
     "by_name": "Name",
     "by_distance": "Distance"
   },
+  "sides": {
+    "label": "Whose ratings",
+    "people": "People",
+    "critics": "Critics",
+    "people_score": "People's score",
+    "critics_score": "Critics' score",
+    "people_missing": "No votes yet",
+    "critics_missing": "Not reviewed"
+  },
   "detail": {
     "ratings": "Ratings",
     "hours": "Opening hours",
@@ -112,9 +121,8 @@
     "load_error": "Could not load all details. Close and reopen the place to try again.",
     "close": "Close",
     "resize": "Resize",
-    "top50": "Top 50",
-    "score": "Bakom Score {{score}} of 100",
-    "no_score": "No Bakom Score"
+    "score": "{{score}} of 100",
+    "no_score": "No score"
   },
   "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   "days_short": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],

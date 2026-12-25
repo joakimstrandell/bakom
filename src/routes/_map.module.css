@@ -79,7 +79,8 @@
     z-index: var(--z-map-controls);
   }
 
-  .viewToggle {
+  .viewToggle,
+  .mapSide {
     display: none;
   }
 
@@ -121,6 +122,16 @@
     .main[data-view="map"] .list {
       translate: -100%;
       visibility: hidden;
+    }
+
+    .mapSide {
+      position: absolute;
+      top: var(--space-3);
+      left: 50%;
+      z-index: var(--z-map-controls);
+      display: flex;
+      translate: -50%;
+      box-shadow: var(--shadow-md);
     }
 
     .viewToggle {

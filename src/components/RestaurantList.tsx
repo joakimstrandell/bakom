@@ -10,23 +10,27 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
-import type { VenueSummary } from "../types";
 import { VENUE_ROUTES, type DataMode } from "../data/categories";
 import { calculateDistance, formatDistance } from "../lib/distance";
+import type { RankedVenue, Side } from "../lib/sides";
 import { Button, Segment, SegmentedControl, Text } from "../ui";
+import { SideSwitch } from "./SideSwitch";
 import { VenueRow } from "./VenueRow";
 import styles from "./RestaurantList.module.css";
 
 type SortOption = "name" | "score" | "distance";
 
 type RestaurantListProps = {
-  restaurants: VenueSummary[];
+  /** Best first */
+  restaurants: RankedVenue[];
   selectedId: string | undefined;
   userLocation: { lat: number; lng: number } | null;
   locationDenied: boolean;
   onRequestLocation: () => Promise<boolean>;
   onClearFilters: () => void;
   dataMode: DataMode;
+  side: Side;
+  onSideChange: (side: Side) => void;
 };
 
 const ROW_HEIGHT = 80;
@@ -39,6 +43,8 @@ export default function RestaurantList({
   onRequestLocation,
   onClearFilters,
   dataMode,
+  side,
+  onSideChange,
 }: RestaurantListProps) {
   const { t } = useTranslation();
   const [sortBy, setSortBy] = useState<SortOption>("score");
@@ -63,13 +69,12 @@ export default function RestaurantList({
   }, [restaurants, userLocation]);
 
   const sortedRestaurants = useMemo(() => {
+    // Already sorted by score
+    if (sortBy === "score") return restaurants;
     const sorted = [...restaurants];
     if (sortBy === "name") {
       sorted.sort((a, b) => a.name.localeCompare(b.name, "sv"));
-    } else if (sortBy === "score") {
-      // Rank 1 is best, unranked last
-      sorted.sort((a, b) => (a.bakomRank ?? Infinity) - (b.bakomRank ?? Infinity) || 0);
-    } else if (sortBy === "distance") {
+    } else {
       sorted.sort(
         (a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity) || 0
       );
@@ -97,7 +102,7 @@ export default function RestaurantList({
   });
 
   const renderRow = (
-    venue: VenueSummary,
+    venue: RankedVenue,
     props?: { ref: Ref<HTMLLIElement>; style: CSSProperties; "data-index": number }
   ) => {
     const distance = sortBy === "distance" ? distances.get(venue.id) : undefined;
@@ -121,6 +126,7 @@ export default function RestaurantList({
   return (
     <div className={styles.root}>
       <div className={styles.header}>
+        <SideSwitch value={side} onChange={onSideChange} />
         <div role="status">
           <Text variant="label" render={<h2 />}>
             {t(`list.${dataMode}`, { count: restaurants.length })}

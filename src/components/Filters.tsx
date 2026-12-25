@@ -7,6 +7,7 @@ import { RANGE_DEFAULTS } from "../hooks/useFilters";
 import type { FilterState, FilterAction, RangeFilterKey } from "../hooks/useFilters";
 import type { MealType } from "../lib/isOpen";
 import { isRangeActive, type AvailabilityFilter } from "../lib/filters";
+import type { Side } from "../lib/sides";
 import type { UpcomingFilter } from "../lib/upcoming";
 import {
   Badge,
@@ -97,6 +98,7 @@ type FiltersProps = {
   filtered: number;
   hasActiveFilters: boolean;
   dataMode: DataMode;
+  side: Side;
   cuisines: string[];
 };
 
@@ -108,6 +110,7 @@ export default function Filters({
   filtered,
   hasActiveFilters,
   dataMode,
+  side,
   cuisines,
 }: FiltersProps) {
   const { t } = useTranslation();
@@ -221,7 +224,7 @@ export default function Filters({
           </ChipSection>
         )}
 
-        <Section>{range({ key: "bakomScore", label: "Bakom Score", step: 5 })}</Section>
+        <Section>{range({ key: "score", label: t(`sides.${side}_score`), step: 5 })}</Section>
 
         {!isFika && (
           <ChipSection title="Michelin" selected={state.selectedMichelin}>

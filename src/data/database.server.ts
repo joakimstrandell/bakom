@@ -47,16 +47,19 @@ export function getPool(): pg.Pool {
 const LISTED = `v.removed_at is null and v.lat is not null and v.lng is not null
   and (v.score > 0 or v.opened_on is not null or v.trending)`;
 
+const SCORES = `v.critic_score, v.critic_rank_national, v.critic_rank_region,
+         v.people_score, v.people_rank_national, v.people_rank_region`;
+
 const LIST_SQL = `
   select v.slug, v.name, v.address, v.city, v.price_range, v.cuisine, v.hours, v.lat, v.lng,
-         v.google_rating, v.score, v.rank_national, v.rank_region, v.metro_region,
+         v.google_rating, v.metro_region, ${SCORES},
          v.opened_on::text, v.trending,
          (select jsonb_object_agg(s.source, s.rating)
           from public.venue_sources s
           where s.venue_id = v.id and s.rating is not null) as ratings
   from public.venues v
   where v.category = $1 and ${LISTED}
-  order by v.rank_national, v.slug`;
+  order by v.people_rank_national, v.critic_rank_national, v.slug`;
 
 type CachedList = { venues: Promise<VenueSummary[]>; loadedAt: number; refreshing: boolean };
 
@@ -98,9 +101,9 @@ export function findVenueSummaries(category: DataMode): Promise<VenueSummary[]> 
 
 const DETAILS_SQL = `
   select v.slug, v.name, v.address, v.city, v.price_range, v.cuisine, v.hours, v.lat, v.lng,
-         v.google_rating, v.score, v.rank_national, v.rank_region, v.metro_region,
+         v.google_rating, v.metro_region, ${SCORES},
          v.opened_on::text, v.trending,
-         v.category, v.phone, v.website, v.google_rating_count, v.google_maps_uri, v.score_raw,
+         v.category, v.phone, v.website, v.google_rating_count, v.google_maps_uri,
          (select jsonb_agg(jsonb_build_object(
             'source', s.source, 'url', s.url, 'rating', s.rating,
             'excerpt', s.excerpt, 'published_at', s.published_at))

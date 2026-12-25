@@ -94,6 +94,15 @@
     "by_name": "Namn",
     "by_distance": "Avstånd"
   },
+  "sides": {
+    "label": "Vems betyg",
+    "people": "Folket",
+    "critics": "Kritikerna",
+    "people_score": "Folkets poäng",
+    "critics_score": "Kritikernas poäng",
+    "people_missing": "Inga röster än",
+    "critics_missing": "Inte recenserad"
+  },
   "detail": {
     "ratings": "Betyg",
     "hours": "Öppettider",
@@ -112,9 +121,8 @@
     "load_error": "Kunde inte hämta alla uppgifter. Stäng och öppna stället igen för att försöka på nytt.",
     "close": "Stäng",
     "resize": "Ändra höjd",
-    "top50": "Topp 50",
-    "score": "Bakom-poäng {{score}} av 100",
-    "no_score": "Ingen Bakom-poäng"
+    "score": "{{score}} av 100",
+    "no_score": "Ingen poäng"
   },
   "days": ["söndag", "måndag", "tisdag", "onsdag", "torsdag", "fredag", "lördag"],
   "days_short": ["sön", "mån", "tis", "ons", "tor", "fre", "lör"],
