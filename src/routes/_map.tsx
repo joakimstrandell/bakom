@@ -2,14 +2,22 @@
  * Shared layout for map-based routes.
  * The Map component lives here and is shared between / and /r/:id routes.
  */
-import { createFileRoute, Outlet, useNavigate, useParams, useRouterState } from "@tanstack/react-router";
+import { createFileRoute, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import { lazy, Suspense, useState, useCallback, useRef, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import Filters from "../components/Filters";
 import RestaurantDetail from "../components/RestaurantDetail";
 import RestaurantList from "../components/RestaurantList";
 import SearchCommand from "../components/SearchCommand";
-import type { Restaurant } from "../types";
+import { parseMapPath, type DataMode } from "../data/categories";
+import {
+  getVenueList,
+  hasVenueList,
+  loadVenueList,
+  venueListUrl,
+  type VenueDetails,
+} from "../data/venues";
+import type { VenueSummary } from "../types";
 import { useFilters } from "../hooks/useFilters";
 import { useLocation } from "../hooks/useLocation";
 import { type RegionFilter, REGIONS, DEFAULT_REGION } from "../lib/regions";
@@ -27,15 +35,10 @@ import {
   Wine,
   Coffee,
 } from "lucide-react";
+import { Button } from "../components/ui/button";
 import FeedbackModal from "../components/FeedbackModal";
 import { IconButton } from "../components/IconButton";
 import { MapOverlayButton } from "../components/MapOverlayButton";
-
-// Static import of all data
-import restaurantData from "../../pipeline/.data/optimized/restaurants.frontend.json";
-import barData from "../../pipeline/.data/optimized/bars.frontend.json";
-import fikaData from "../../pipeline/.data/optimized/fika.frontend.json";
-import hotelData from "../../pipeline/.data/optimized/hotels.frontend.json";
 
 // Leaflet accesses `window` at module scope — return a placeholder during SSR
 const Map = lazy(() => {
@@ -46,44 +49,6 @@ const Map = lazy(() => {
   }
   return import("../components/Map");
 });
-
-export type DataMode = "restaurants" | "bars" | "fika" | "hotels";
-
-// Pre-filter valid entries (with coordinates)
-const ALL_RESTAURANTS = (restaurantData as Restaurant[]).filter((r) => r.lat && r.lng);
-const ALL_BARS = (barData as Restaurant[]).filter((r) => r.lat && r.lng);
-const ALL_FIKA = (fikaData as Restaurant[]).filter((r) => r.lat && r.lng);
-const ALL_HOTELS = (hotelData as Restaurant[]).filter((r) => r.lat && r.lng);
-
-/** Derive cuisine list from data, sorted by frequency, min 3 occurrences */
-const GENERIC_TYPES = new Set(["Restaurang", "Café", "Bar", "Hotell"]);
-function deriveCuisines(data: Restaurant[]): string[] {
-  const counts: Record<string, number> = {};
-  for (const r of data) {
-    if (!r.cuisine) continue;
-    for (const c of r.cuisine.split(",").map((s) => s.trim()).filter(Boolean)) {
-      if (!GENERIC_TYPES.has(c)) counts[c] = (counts[c] || 0) + 1;
-    }
-  }
-  return Object.entries(counts)
-    .filter(([, n]) => n >= 3)
-    .sort((a, b) => b[1] - a[1])
-    .map(([k]) => k);
-}
-
-const DATA_MAP: Record<DataMode, Restaurant[]> = {
-  restaurants: ALL_RESTAURANTS,
-  bars: ALL_BARS,
-  fika: ALL_FIKA,
-  hotels: ALL_HOTELS,
-};
-
-const CUISINES_MAP: Record<DataMode, string[]> = {
-  restaurants: deriveCuisines(ALL_RESTAURANTS),
-  bars: deriveCuisines(ALL_BARS),
-  fika: deriveCuisines(ALL_FIKA),
-  hotels: deriveCuisines(ALL_HOTELS),
-};
 
 const MODE_ROOT: Record<DataMode, string> = {
   restaurants: "/",
@@ -100,14 +65,43 @@ const MODE_ROUTE: Record<DataMode, string> = {
 };
 
 // Count entries per region for the dropdown
-function getRegionCount(regionId: RegionFilter, data: Restaurant[]): number {
+function getRegionCount(regionId: RegionFilter, data: VenueSummary[]): number {
   if (regionId === "all") return data.length;
   return data.filter((r) => r.metroRegion === regionId).length;
 }
 
+// The category this page load started on (browser only). Later categories are fetched by
+// `beforeLoad`, so preloading them too would be wasted.
+const LANDING_MODE =
+  typeof window === "undefined" ? undefined : parseMapPath(window.location.pathname).mode;
+
 export const Route = createFileRoute("/_map")({
+  // Runs before every navigation; does nothing once the category's list is loaded
+  beforeLoad: ({ location }) => loadVenueList(parseMapPath(location.pathname).mode),
+  // Start the list download from the HTML instead of waiting for the scripts
+  head: ({ matches }) => ({
+    links: [
+      {
+        rel: "preload",
+        as: "fetch",
+        href: venueListUrl(LANDING_MODE ?? parseMapPath(matches[matches.length - 1].pathname).mode),
+        crossOrigin: "anonymous",
+      },
+    ],
+  }),
   component: MapLayout,
+  errorComponent: MapLoadError,
 });
+
+function MapLoadError() {
+  const { t } = useTranslation();
+  return (
+    <div className="h-screen flex flex-col items-center justify-center gap-4 p-6 text-center">
+      <p className="text-sm text-muted-foreground">{t("load_error.message")}</p>
+      <Button onClick={() => window.location.reload()}>{t("load_error.reload")}</Button>
+    </div>
+  );
+}
 
 type SidebarMode = "filters" | "restaurant" | null;
 
@@ -115,32 +109,28 @@ function MapLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
 
-  // Get venue ID from child route params (if on /r/:id or /h/:id)
-  const params = useParams({ strict: false }) as { id?: string };
-  const venueId = params.id;
+  // ─── Data Mode and open venue (derived from URL path) ─────────
+  // `location` changes on click, `matches` once the target has loaded. Show the target
+  // at once if its list is here, otherwise stay on the current category until it is.
+  const target = parseMapPath(useRouterState({ select: (s) => s.location.pathname }));
+  const activeMatch = useRouterState({ select: (s) => s.matches[s.matches.length - 1] });
+  const { mode: dataMode, venueId } = hasVenueList(target.mode)
+    ? target
+    : parseMapPath(activeMatch.pathname);
+  const { venues: allData, cuisines } = getVenueList(dataMode);
 
-  // ─── Data Mode (derived from URL path) ────────────────────────
-  const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const dataMode: DataMode = pathname.startsWith("/h") ? "hotels"
-    : pathname.startsWith("/b") ? "bars"
-    : pathname.startsWith("/f") ? "fika"
-    : "restaurants";
-  const allData = DATA_MAP[dataMode];
-  const cuisines = CUISINES_MAP[dataMode];
+  // Details arrive with the detail route, after the panel has opened with the list entry
+  const venueMatch =
+    venueId && (activeMatch.params as { id?: string }).id === venueId ? activeMatch : null;
+  const details = (venueMatch?.loaderData as VenueDetails | null | undefined)?.venue ?? null;
+  const detailsFailed = venueMatch?.status === "error";
 
-  // Find the venue by ID (search current dataset, fall back to both)
-  const selectedRestaurant = useMemo(
-    () => {
-      if (!venueId) return null;
-      return allData.find((r) => r.id === venueId)
-        ?? ALL_RESTAURANTS.find((r) => r.id === venueId)
-        ?? ALL_BARS.find((r) => r.id === venueId)
-        ?? ALL_FIKA.find((r) => r.id === venueId)
-        ?? ALL_HOTELS.find((r) => r.id === venueId)
-        ?? null;
-    },
+  // Falls back to the details for a venue that belongs to another category
+  const listed = useMemo(
+    () => (venueId ? allData.find((r) => r.id === venueId) : undefined),
     [venueId, allData]
   );
+  const selectedRestaurant: VenueSummary | null = listed ?? details;
 
   // ─── Region State ─────────────────────────────────────────────────
   const [region, setRegion] = useState<RegionFilter>(DEFAULT_REGION);
@@ -203,7 +193,7 @@ function MapLayout() {
 
   // Handle venue selection - navigates to venue URL with correct prefix
   const handleSelectRestaurant = useCallback(
-    (restaurant: Restaurant) => {
+    (restaurant: VenueSummary) => {
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
       navigate({ to: MODE_ROUTE[dataMode] as any, params: { id: restaurant.id } });
     },
@@ -318,7 +308,7 @@ function MapLayout() {
               onClick={() => navigate({ to: to as any })}
               title={t(label)}
               className={`flex items-center justify-center h-7 w-8 rounded-full transition-colors ${
-                dataMode === mode
+                target.mode === mode
                   ? "bg-foreground text-background shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               }`}
@@ -482,7 +472,11 @@ function MapLayout() {
             />
           )}
           {sidebarMode === "restaurant" && selectedRestaurant && (
-            <RestaurantDetail restaurant={selectedRestaurant} onClose={closeSidebar} />
+            <RestaurantDetail
+              restaurant={details ?? selectedRestaurant}
+              detailsFailed={detailsFailed}
+              onClose={closeSidebar}
+            />
           )}
         </div>
       </div>

@@ -15,7 +15,7 @@ import {
   Moon,
 } from "lucide-react";
 import type { MichelinDistinction, WhiteGuideClassification } from "../types";
-import type { DataMode } from "../routes/_map";
+import type { DataMode } from "../data/categories";
 import type { FilterState, Range, FilterAction, RangeFilterKey } from "../hooks/useFilters";
 import type { MealType } from "../lib/isOpen";
 import type { AvailabilityFilter } from "../lib/filters";

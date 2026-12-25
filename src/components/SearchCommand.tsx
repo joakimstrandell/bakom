@@ -4,16 +4,16 @@ import { useVirtualizer } from "@tanstack/react-virtual";
 import { Command as CommandPrimitive } from "cmdk";
 import { Search } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import type { Restaurant } from "../types";
+import type { VenueSummary } from "../types";
 import { ScoreBadge } from "./ScoreBadge";
 
 const PRICE_LABELS: Record<string, string> = { budget: "€", mellan: "€€", lyx: "€€€" };
 
 type SearchCommandProps = {
-  restaurants: Restaurant[];
+  restaurants: VenueSummary[];
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSelectRestaurant: (restaurant: Restaurant) => void;
+  onSelectRestaurant: (restaurant: VenueSummary) => void;
 };
 
 const ITEM_HEIGHT = 72;
@@ -92,7 +92,7 @@ export default function SearchCommand({
   }, [selectedIndex, virtualizer, filteredRestaurants.length, open]);
 
   const handleSelect = useCallback(
-    (restaurant: Restaurant) => {
+    (restaurant: VenueSummary) => {
       onSelectRestaurant(restaurant);
       onOpenChange(false);
     },

@@ -1,14 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { venueHead } from "../../lib/seo";
-import fikaData from "../../../pipeline/.data/optimized/fika.frontend.json";
-import type { Restaurant } from "../../types";
-
-const fika = fikaData as Restaurant[];
+import { loadVenueDetails } from "../../data/venues";
 
 export const Route = createFileRoute("/_map/f/$id")({
-  head: ({ params }) => {
-    const venue = fika.find((r) => r.id === params.id);
-    return venueHead(venue, "fika");
-  },
+  loader: ({ params }) => loadVenueDetails("fika", params.id),
+  staleTime: Infinity,
+  head: ({ loaderData }) =>
+    venueHead(loaderData?.category === "fika" ? loaderData.venue : undefined, "fika"),
   component: () => null, // Layout handles everything
+  errorComponent: () => null, // Layout shows the message in the detail panel
 });

@@ -89,3 +89,23 @@ export type Restaurant = {
   sources?: string[];
   googlePlaceId?: string;
 };
+
+/** What the map, list, search and filters need. Loaded for a whole category at once. */
+export type VenueSummary = Pick<
+  Restaurant,
+  | "id"
+  | "name"
+  | "address"
+  | "city"
+  | "region"
+  | "priceRange"
+  | "cuisine"
+  | "hours"
+  | "lat"
+  | "lng"
+  | "ratings"
+  | "bakomScore"
+  | "bakomRank"
+  | "bakomRankRegion"
+  | "metroRegion"
+>;

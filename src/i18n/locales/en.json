@@ -98,10 +98,15 @@
     "closed_now": "Closed",
     "closed": "Closed",
     "opens_at": "Opens at {{time}}",
-    "opens_day": "Opens {{day}} {{time}}"
+    "opens_day": "Opens {{day}} {{time}}",
+    "load_error": "Could not load all details. Close and reopen the place to try again."
   },
   "days": ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
   "days_short": ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  "load_error": {
+    "message": "Could not load the places. Check your connection and try again.",
+    "reload": "Reload"
+  },
   "status": {
     "open": "Open now",
     "closed": "Closed"
