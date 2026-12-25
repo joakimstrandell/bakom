@@ -9,7 +9,9 @@ The app loads a category's list first and a venue's details when it is opened.
 
 ## Files
 
-- `src/data/venues.server.ts` – The only file that knows where data is stored (today the four `*.frontend.json` files). To move to a database, replace the bodies of `findVenueSummaries` and `findVenueDetails`.
+- `src/data/venues.server.ts` – Chooses the source: the database if `DATABASE_URL` is set, otherwise the four `*.frontend.json` files.
+- `src/data/database.server.ts` – The queries. `src/data/rows.ts` turns the rows into the app's shapes.
+- `src/data/files.server.ts` – The JSON files. They need no setup, so a new checkout and the tests work without a password. The app also uses them, and logs an error, when the database can't be reached. They are then only as fresh as the last time they were published.
 - `src/data/venues.ts` – What routes and components use: `loadVenueList`, `getVenueList`, `loadVenueDetails`.
 - `src/data/summary.ts` – Which fields are in the list. A new filter, or a new field in the list, must be added here and to `VenueSummary` in `src/types.ts`.
 - `src/data/categories.ts` – Categories and how URLs map to them.
@@ -19,4 +21,13 @@ The app loads a category's list first and a venue's details when it is opened.
 - The list is not returned from a route loader, because loader data is also written into the HTML and would be downloaded twice.
 - The HTML preloads the list, and `hydrate` in `src/router.tsx` waits for it before React takes over.
 - The detail panel opens at once with the list entry and fills in when the details arrive.
-- The list URL contains the build time, and responses are cached for a day. If data starts to change without a deploy, shorten the cache in `src/routes/api/venues.$category.ts`.
+- The list is cached for an hour on Vercel and five minutes in the browser and on a running server. New data shows up without a deploy, at the latest on the second visit after that.
+- The list URL contains the build time, so a deploy never gets a list with an old shape.
+
+## Database
+
+The tables are created in the bakom-data repository (`pipeline/db/migrations`). The app only reads `venues` and `venue_sources`, and shows venues with `removed_at` null, a score above 0, a position, and a category other than `exclude`.
+
+`DATABASE_URL` is the transaction pooler address (port 6543) with the login `app_reader`, which can read those two tables and nothing else. The tables have row level security on, with a read policy for `app_reader` only, so Supabase's public web API returns nothing from them. The connection is checked against Supabase's CA certificate (`src/data/supabase-ca.crt`, valid until April 2031).
+
+The functions run in Stockholm (`arn1` in `vite.config.ts`), next to the database.

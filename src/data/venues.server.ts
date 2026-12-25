@@ -1,53 +1,31 @@
 /**
  * Where venue data comes from. Server only.
  *
- * This is the one file that knows the storage. To move to a database, replace the
- * bodies of the two exported functions; nothing else in the app reads the JSON.
+ * With DATABASE_URL set, it is the database. Without it, for example on a new
+ * checkout, it is the JSON files. The files also step in when the database
+ * can't be reached: Supabase pauses free projects that are rarely used.
  */
-import type { Restaurant, VenueSummary } from "../types";
-import { DATA_MODES, type DataMode } from "./categories";
-import { toVenueSummary } from "./summary";
-import type { VenueDetails } from "./venues";
+import * as database from "./database.server";
+import * as files from "./files.server";
 
-type Dataset = { summaries: VenueSummary[]; byId: Map<string, Restaurant> };
-
-const SOURCES: Record<DataMode, () => Promise<{ default: unknown }>> = {
-  restaurants: () => import("../../pipeline/.data/optimized/restaurants.frontend.json"),
-  bars: () => import("../../pipeline/.data/optimized/bars.frontend.json"),
-  fika: () => import("../../pipeline/.data/optimized/fika.frontend.json"),
-  hotels: () => import("../../pipeline/.data/optimized/hotels.frontend.json"),
-};
-
-const datasets = new Map<DataMode, Promise<Dataset>>();
-
-function getDataset(category: DataMode): Promise<Dataset> {
-  let dataset = datasets.get(category);
-  if (!dataset) {
-    dataset = SOURCES[category]().then((module) => {
-      const venues = (module.default as Restaurant[]).filter((v) => v.lat && v.lng);
-      return {
-        summaries: venues.map(toVenueSummary),
-        byId: new Map(venues.map((v) => [v.id, v])),
-      };
-    });
-    datasets.set(category, dataset);
-  }
-  return dataset;
+function withFallback<Args extends unknown[], Result>(
+  fromDatabase: (...args: Args) => Promise<Result>,
+  fromFiles: (...args: Args) => Promise<Result>
+) {
+  return async (...args: Args): Promise<Result> => {
+    if (!process.env.DATABASE_URL) return fromFiles(...args);
+    try {
+      return await fromDatabase(...args);
+    } catch (error) {
+      console.error("Database failed, using the JSON files:", error);
+      return fromFiles(...args);
+    }
+  };
 }
 
-/** All venues in a category, without the fields only the detail panel shows. */
-export async function findVenueSummaries(category: DataMode): Promise<VenueSummary[]> {
-  return (await getDataset(category)).summaries;
-}
+export const findVenueSummaries = withFallback(
+  database.findVenueSummaries,
+  files.findVenueSummaries
+);
 
-/** One complete venue. Looks in `category` first, then in the other categories. */
-export async function findVenueDetails(
-  category: DataMode,
-  id: string
-): Promise<VenueDetails | null> {
-  for (const candidate of [category, ...DATA_MODES.filter((c) => c !== category)]) {
-    const venue = (await getDataset(candidate)).byId.get(id);
-    if (venue) return { category: candidate, venue };
-  }
-  return null;
-}
+export const findVenueDetails = withFallback(database.findVenueDetails, files.findVenueDetails);
