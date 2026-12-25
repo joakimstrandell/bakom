@@ -54,6 +54,8 @@ Cascade layers decide what wins, whatever order the files load in: `ui-sdk, toke
 <Button className={styles.wide}>Spara</Button>
 ```
 
+Leave a sheet's position and its backdrop's opacity to UI SDK, and add nothing that makes the sheet taller than its content, such as an `::after` below its edge. UI SDK dims the page by scroll position, so extra height makes the backdrop flicker.
+
 Style states with the `data-*` attributes UI SDK sets, such as `data-open`, `data-pressed` and `data-highlighted`. For values from data, set a CSS variable in `style`.
 
 ## Accessibility
