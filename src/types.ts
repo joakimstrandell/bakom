@@ -90,6 +90,10 @@ export type Restaurant = {
   metroRegion?: MetroRegion; // stockholm, gothenburg, malmo, or sweden (rest)
   /** Google business status: "OPERATIONAL" | "CLOSED_TEMPORARILY" | "CLOSED_PERMANENTLY" */
   businessStatus?: string;
+  /** When it opened, as YYYY-MM-DD. Known for newer places only, can be approximate */
+  openedOn?: string;
+  /** On a list of the hottest places right now */
+  trending?: boolean;
   quotes?: VenueQuote[];
   // ── Pipeline-only fields (not in frontend JSON) ──
   slug?: string;
@@ -117,4 +121,6 @@ export type VenueSummary = Pick<
   | "bakomRank"
   | "bakomRankRegion"
   | "metroRegion"
+  | "openedOn"
+  | "trending"
 >;

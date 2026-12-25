@@ -26,6 +26,8 @@ const row: VenueRow = {
   rank_national: 5,
   rank_region: null,
   metro_region: "stockholm",
+  opened_on: null,
+  trending: false,
   category: "restaurant",
   phone: null,
   website: "https://example.com",
@@ -71,13 +73,23 @@ describe("toVenue", () => {
   });
 
   it("leaves out empty fields", () => {
-    for (const field of ["priceRange", "hours", "phone", "bakomRankRegion"]) {
+    for (const field of ["priceRange", "hours", "phone", "bakomRankRegion", "openedOn", "trending"]) {
       expect(field in venue).toBe(false);
     }
   });
 });
 
 describe("toSummary", () => {
+  it("shows a new place without a score", () => {
+    const isNew = { score: 0, rank_national: null, opened_on: "2026-12-18", trending: true };
+    expect(toSummary({ ...row, ...isNew, ratings: null })).toMatchObject({
+      bakomScore: null,
+      bakomRank: null,
+      openedOn: "2026-12-18",
+      trending: true,
+    });
+  });
+
   it("has ratings but no detail-only fields", () => {
     const summary = toSummary({ ...row, ratings: { "svd-review": { score: 4 } } });
     expect(summary).toMatchObject({ id: row.slug, lat: 59.345679, ratings: { google: 4.5, svd: 4 } });

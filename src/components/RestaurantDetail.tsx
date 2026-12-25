@@ -16,6 +16,7 @@ import {
   Text,
 } from "../ui";
 import { ScoreBadge } from "./ScoreBadge";
+import { UpcomingBadges } from "./UpcomingBadges";
 import { StarDisplay, PipDisplay } from "./Ratings";
 import { ReviewQuotes } from "./ReviewQuotes";
 import styles from "./RestaurantDetail.module.css";
@@ -243,6 +244,7 @@ export default function RestaurantDetail({
           <div className={styles.names}>
             <PanelTitle>{r.name}</PanelTitle>
             {facts && <Text muted>{facts}</Text>}
+            <UpcomingBadges venue={r} />
           </div>
         </div>
       </PanelHeader>

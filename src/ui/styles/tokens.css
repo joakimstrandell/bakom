@@ -35,6 +35,10 @@
     --color-positive-soft: oklch(0.95 0.04 150);
     --color-highlight: oklch(0.45 0.1 65);
     --color-highlight-soft: oklch(0.95 0.06 90);
+    --color-fresh: oklch(0.44 0.1 240);
+    --color-fresh-soft: oklch(0.95 0.03 235);
+    --color-hot: oklch(0.47 0.14 40);
+    --color-hot-soft: oklch(0.95 0.04 60);
     --color-star: oklch(0.75 0.16 75);
     --color-star-empty: oklch(0.87 0.003 286);
     --color-location: oklch(0.55 0.2 262);
@@ -129,6 +133,10 @@
     --color-positive-soft: oklch(0.32 0.06 150);
     --color-highlight: oklch(0.86 0.12 90);
     --color-highlight-soft: oklch(0.34 0.06 75);
+    --color-fresh: oklch(0.83 0.1 235);
+    --color-fresh-soft: oklch(0.32 0.06 240);
+    --color-hot: oklch(0.82 0.12 60);
+    --color-hot-soft: oklch(0.33 0.07 45);
     --color-star-empty: oklch(0.42 0.004 286);
   }
 }

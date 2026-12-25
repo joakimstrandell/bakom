@@ -3,6 +3,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: var(--space-1);
     min-width: 1.25rem;
     height: 1.25rem;
     padding: 0 var(--space-2);
@@ -13,9 +14,24 @@
     white-space: nowrap;
   }
 
+  .badge > svg {
+    width: 0.75rem;
+    height: 0.75rem;
+  }
+
   .highlight {
     background: var(--color-highlight-soft);
     color: var(--color-highlight);
+  }
+
+  .fresh {
+    background: var(--color-fresh-soft);
+    color: var(--color-fresh);
+  }
+
+  .hot {
+    background: var(--color-hot-soft);
+    color: var(--color-hot);
   }
 
   .count {

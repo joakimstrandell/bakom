@@ -7,6 +7,7 @@ import { RANGE_DEFAULTS } from "../hooks/useFilters";
 import type { FilterState, FilterAction, RangeFilterKey } from "../hooks/useFilters";
 import type { MealType } from "../lib/isOpen";
 import { isRangeActive, type AvailabilityFilter } from "../lib/filters";
+import type { UpcomingFilter } from "../lib/upcoming";
 import {
   Badge,
   Button,
@@ -73,6 +74,8 @@ const RESTAURANT_RANGES: RangeOption[] = [
   { key: "falstaff", label: "Falstaff", step: 5 },
   { key: "krogguiden", label: "Krogguiden", step: 0.1 },
 ];
+
+const UPCOMING_OPTIONS: UpcomingFilter[] = ["new", "trending"];
 
 const COMMON_RANGES: RangeOption[] = [
   { key: "thatsup", label: "Thatsup", step: 0.1 },
@@ -148,6 +151,18 @@ export default function Filters({
       </PanelHeader>
 
       <PanelBody>
+        <ChipSection title={t("upcoming.title")} selected={state.selectedUpcoming}>
+          {UPCOMING_OPTIONS.map((key) => (
+            <Chip
+              key={key}
+              value={key}
+              onPressedChange={() => dispatch({ type: "TOGGLE_UPCOMING", payload: key })}
+            >
+              {t(`upcoming.${key}`)}
+            </Chip>
+          ))}
+        </ChipSection>
+
         {isRestaurants && (
           <ChipSection title={t("filters.availability")} selected={state.selectedAvailability}>
             {AVAILABILITY_OPTIONS.map((key) => (
