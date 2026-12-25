@@ -29,6 +29,22 @@ function withNames(style: StyleSpecification, language: string): StyleSpecificat
   return { ...style, layers };
 }
 
+/** The style is gray. Water and green areas get a light color, pale enough for the markers to stand out. */
+const FILLS: Record<string, string> = {
+  water: "#b9dcee",
+  park: "#d3ebc8",
+  landcover_wood: "#cbe5c1",
+};
+
+function withColors(style: StyleSpecification): StyleSpecification {
+  const layers = style.layers.map((layer) =>
+    layer.type === "fill" && FILLS[layer.id]
+      ? { ...layer, paint: { ...layer.paint, "fill-color": FILLS[layer.id] } }
+      : layer
+  );
+  return { ...style, layers };
+}
+
 /** The background map, drawn below the markers. */
 export default function Basemap() {
   const map = useMap();
@@ -46,7 +62,7 @@ export default function Basemap() {
       .then((style: StyleSpecification) => {
         if (cancelled) return;
         layer = L.maplibreGL({
-          style: withNames(style, language),
+          style: withColors(withNames(style, language)),
           attributionControl: { customAttribution: ATTRIBUTION },
         }).addTo(map);
       })

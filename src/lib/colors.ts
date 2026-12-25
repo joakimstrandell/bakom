@@ -6,15 +6,23 @@
 
 type Hsl = [hue: number, saturation: number, lightness: number];
 
-/** Red, through orange and olive, to green. Hues below 0 are reds on the pink side. */
+/**
+ * Red, pink, purple, blue, teal and green. The scale goes this way round because yellow and
+ * orange turn brown and olive when they are dark enough for white text. Most places score
+ * 55 to 80, so most of the colors are there. Hues count down from red, so they are negative.
+ */
 const STOPS: [score: number, ...Hsl][] = [
-  [0, -5, 65, 45],
-  [30, 14, 82, 41],
-  [52, 30, 92, 33],
-  [66, 50, 88, 26],
-  [78, 78, 65, 25],
-  [88, 122, 48, 29],
-  [100, 158, 75, 24],
+  [0, -5, 78, 49],
+  [45, -8, 80, 49],
+  [54, -25, 78, 47],
+  [61, -55, 66, 45],
+  [67, -90, 64, 54],
+  [72, -125, 75, 58],
+  [76, -155, 88, 40],
+  [80, -172, 92, 29],
+  [82, -180, 92, 26.5],
+  [85, -200, 88, 27],
+  [100, -215, 85, 25],
 ];
 
 function scoreHsl(score: number): Hsl {
