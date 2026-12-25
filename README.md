@@ -13,7 +13,7 @@ pnpm dev           # Start dev server at http://localhost:3000
 
 ## Data
 
-The venue data is collected and scored in a separate private repository, [bakom-data](https://github.com/joakimstrandell/bakom-data). It writes the files in `pipeline/.data/optimized/` and `public/sitemap.xml`; run `pnpm pipeline:publish` there to update them here, then commit them to deploy.
+Venues are collected and scored in a separate private repository, [bakom-data](https://github.com/joakimstrandell/bakom-data), which saves them to the database that the app reads. Without `DATABASE_URL`, the app shows a few invented places, so it runs without any setup. See [docs/data-loading.md](docs/data-loading.md).
 
 ## Bakom Score
 
