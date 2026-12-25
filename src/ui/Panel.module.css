@@ -1,27 +1,20 @@
 @layer components {
   .side {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: var(--z-panel);
     display: flex;
     flex-direction: column;
+    align-self: end;
     width: var(--panel-width, 24rem);
     max-width: 100%;
+    height: calc(100dvh - var(--panel-top, 0px));
+    margin-top: var(--panel-top, 0px);
     background: var(--color-surface);
+    color: var(--color-text);
     border-inline-start: 1px solid var(--color-divider);
     box-shadow: var(--shadow-lg);
-    transition:
-      translate var(--duration-base) var(--ease-out),
-      visibility var(--duration-base);
+    outline: none;
   }
 
-  .side:not([data-open]) {
-    translate: 100%;
-    visibility: hidden;
-    box-shadow: none;
-  }
-
-  /* The server doesn't know the screen size. On a phone the drawer takes over. */
+  /* The server doesn't know the screen size. On a phone the bottom drawer takes over. */
   @media (max-width: 767px) {
     .side {
       display: none;

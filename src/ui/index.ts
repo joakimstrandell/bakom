@@ -16,4 +16,6 @@ export * from "./SegmentedControl";
 export * from "./Select";
 export * from "./Spinner";
 export * from "./Text";
+export * from "./Toast";
+export { toast } from "@ui-sdk/react/toast";
 export * from "./useMediaQuery";

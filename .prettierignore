@@ -3,3 +3,4 @@ dist
 node_modules
 data
 *.json
+.claude/skills/ui-sdk

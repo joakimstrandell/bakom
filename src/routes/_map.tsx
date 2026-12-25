@@ -36,7 +36,16 @@ import { useLocation } from "../hooks/useLocation";
 import { useSort } from "../hooks/useSort";
 import { listedByScore, rankByScore, shownScore, type SortOption } from "../lib/sorting";
 import { type RegionFilter, DEFAULT_REGION } from "../lib/regions";
-import { Badge, Button, IconButton, Panel, Text, VisuallyHidden, useIsDesktop } from "../ui";
+import {
+  Badge,
+  Button,
+  IconButton,
+  Panel,
+  Text,
+  Toasts,
+  VisuallyHidden,
+  useIsDesktop,
+} from "../ui";
 import styles from "./_map.module.css";
 
 // Leaflet needs `window`, so this only renders in the browser (see ClientOnly below)
@@ -161,19 +170,6 @@ function MapLayout() {
     navigate({ to: CATEGORY_ROUTES[dataMode] });
   }, [navigate, dataMode]);
 
-  // Escape closes the panels beside the map. Drawers, dialogs and menus handle their own,
-  // so look before they do (capture) and leave the key to them while one is open.
-  useEffect(() => {
-    if (!desktop) return;
-    const handleKeyDown = (event: KeyboardEvent) => {
-      if (event.key !== "Escape" || document.querySelector(":popover-open")) return;
-      if (filtersOpen) setFiltersOpen(false);
-      else if (selectedId) closeVenue();
-    };
-    window.addEventListener("keydown", handleKeyDown, { capture: true });
-    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
-  }, [desktop, filtersOpen, selectedId, closeVenue]);
-
   // The drawer on a phone opens to half the screen
   const covered = useMemo(
     () =>
@@ -292,6 +288,8 @@ function MapLayout() {
           />
         </Panel>
       </main>
+
+      <Toasts label={t("app.messages")} />
 
       {/* Child routes render nothing visible */}
       <Outlet />

@@ -1,11 +1,11 @@
 import { useState, useEffect, useCallback } from "react";
 import { useTranslation } from "react-i18next";
+import { toast } from "../ui";
 import { requestLocation, subscribeLocation, getLocationState } from "../lib/location";
 
 type LocationHookState = {
   location: { lat: number; lng: number } | null;
   loading: boolean;
-  error: string | null;
   denied: boolean;
 };
 
@@ -15,7 +15,6 @@ export function useLocation() {
   const [state, setState] = useState<LocationHookState>({
     location: initialState.location,
     loading: false,
-    error: null,
     denied: initialState.denied,
   });
 
@@ -27,7 +26,7 @@ export function useLocation() {
   }, []);
 
   const locate = useCallback(async (): Promise<boolean> => {
-    setState((prev) => ({ ...prev, loading: true, error: null }));
+    setState((prev) => ({ ...prev, loading: true }));
 
     const result = await requestLocation();
 
@@ -46,11 +45,8 @@ export function useLocation() {
         timeout: t("location.timeout"),
         unknown: t("location.error"),
       };
-      setState((prev) => ({
-        ...prev,
-        loading: false,
-        error: errorMessages[result.error],
-      }));
+      setState((prev) => ({ ...prev, loading: false }));
+      toast.error(errorMessages[result.error]);
       return false;
     }
   }, [t]);
@@ -58,7 +54,6 @@ export function useLocation() {
   return {
     location: state.location,
     loading: state.loading,
-    error: state.error,
     denied: state.denied,
     locate,
   };
