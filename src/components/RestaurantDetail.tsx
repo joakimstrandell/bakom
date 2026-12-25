@@ -282,11 +282,11 @@ export default function RestaurantDetail({
             <UpcomingBadges venue={r} />
           </div>
         </div>
+        <ScoreSummary venue={r} />
       </PanelHeader>
 
       <PanelBody>
         <Section>
-          <ScoreSummary venue={r} />
           <div className={styles.actions}>
             <Button
               render={
