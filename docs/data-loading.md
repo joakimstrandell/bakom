@@ -5,7 +5,7 @@ The app loads a category's list first and a venue's details when it is opened.
 | Data | When | How |
 |------|------|-----|
 | List: what the map, list, search and filters read | First visit to a category | `GET /api/venues/:category` |
-| Details: also links, phone, website, review counts | When a venue is opened | Server function called by the detail route's `loader` |
+| Details: also links, phone, website, review counts, review quotes | When a venue is opened | Server function called by the detail route's `loader` |
 
 ## Files
 

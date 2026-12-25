@@ -92,6 +92,7 @@
     "website": "Website",
     "rank_sweden": "#{{rank}} in Sweden",
     "rank_region": "#{{rank}} in {{region}}",
+    "quotes": "From the reviews",
     "visited": "Visited",
     "reviewed": "Reviewed",
     "open": "Open",

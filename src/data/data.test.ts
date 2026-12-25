@@ -21,7 +21,7 @@ describe("venue data", () => {
   it.each(DATA_MODES)("%s: summaries leave out detail-only fields", async (mode) => {
     const list = await findVenueSummaries(mode);
     expect(list.length).toBeGreaterThan(0);
-    for (const field of ["links", "website", "phone", "googleRatingCount"]) {
+    for (const field of ["links", "website", "phone", "googleRatingCount", "quotes"]) {
       expect(list.some((v) => field in v)).toBe(false);
     }
   });

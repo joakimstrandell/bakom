@@ -92,6 +92,7 @@
     "website": "Webbplats",
     "rank_sweden": "#{{rank}} i Sverige",
     "rank_region": "#{{rank}} i {{region}}",
+    "quotes": "Ur recensionerna",
     "visited": "Besökt",
     "reviewed": "Recenserad",
     "open": "Öppet",

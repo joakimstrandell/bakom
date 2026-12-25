@@ -17,7 +17,7 @@ import { ScoreBadge } from "./ScoreBadge";
 import { StarDisplay, PipDisplay } from "./Ratings";
 import { Button } from "./ui/button";
 import { IconButton } from "./IconButton";
-import { SectionHeader } from "./SectionHeader";
+import { ReviewQuotes } from "./ReviewQuotes";
 
 const PRICE_LABELS: Record<string, string> = { budget: "€", mellan: "€€", lyx: "€€€" };
 function priceLabel(v?: string): string { return (v && PRICE_LABELS[v]) || v || ""; }
@@ -308,6 +308,8 @@ export default function RestaurantDetail({
             </div>
           </div>
         )}
+
+        {r.quotes && r.quotes.length > 0 && <ReviewQuotes quotes={r.quotes} />}
 
         {/* Price */}
         {r.priceRange && (
