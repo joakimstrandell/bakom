@@ -21,8 +21,8 @@ describe("scoreColor", () => {
   });
 
   it("runs from red to green", () => {
-    expect(scoreColor(0)).toBe("hsl(355, 65%, 45%)");
-    expect(scoreColor(100)).toBe("hsl(158, 75%, 24%)");
+    expect(scoreColor(0)).toBe("hsl(355, 78%, 49%)");
+    expect(scoreColor(100)).toBe("hsl(145, 85%, 25%)");
   });
 
   it("keeps scores outside the scale at its ends", () => {
