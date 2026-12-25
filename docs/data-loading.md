@@ -28,7 +28,7 @@ The app loads a category's list first and a venue's details when it is opened.
 
 ## Database
 
-The tables are created in the bakom-data repository (`pipeline/db/migrations`). The app only reads `venues` and `venue_sources`, and shows venues with `removed_at` null, a score above 0, a position, and a category other than `exclude`.
+The tables are created in the bakom-data repository (`pipeline/db/migrations`). The app only reads `venues` and `venue_sources`, and shows venues with `removed_at` null, a position, and a category other than `exclude`. They also need a score above 0, unless they are new (`opened_on`) or `trending`: new places are shown before anyone has rated them.
 
 `DATABASE_URL` is the transaction pooler address (port 6543) with the login `app_reader`, which can read those two tables and add [suggestions](suggestions.md), nothing else. The tables have row level security on, with a read policy for `app_reader` only, so Supabase's public web API returns nothing from them. The connection is checked against Supabase's CA certificate (`src/data/supabase-ca.crt`, valid until April 2031).
 

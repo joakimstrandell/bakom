@@ -9,6 +9,7 @@ import {
   type AvailabilityFilter,
 } from "../lib/filters";
 import type { MealType } from "../lib/isOpen";
+import type { UpcomingFilter } from "../lib/upcoming";
 
 // ─── Action Types ────────────────────────────────────────────────
 
@@ -31,6 +32,7 @@ export type FilterAction =
   | { type: "TOGGLE_WHITEGUIDE"; payload: WhiteGuideClassification }
   | { type: "TOGGLE_MEAL"; payload: MealType }
   | { type: "TOGGLE_AVAILABILITY"; payload: AvailabilityFilter }
+  | { type: "TOGGLE_UPCOMING"; payload: UpcomingFilter }
   | { type: "CLEAR_ALL" };
 
 // ─── Reducer ─────────────────────────────────────────────────────
@@ -95,6 +97,12 @@ function filterReducer(state: FilterState, action: FilterAction): FilterState {
         selectedAvailability: toggleSetItem(state.selectedAvailability, action.payload),
       };
 
+    case "TOGGLE_UPCOMING":
+      return {
+        ...state,
+        selectedUpcoming: toggleSetItem(state.selectedUpcoming, action.payload),
+      };
+
     case "CLEAR_ALL":
       return {
         ...DEFAULT_FILTERS,
@@ -105,6 +113,7 @@ function filterReducer(state: FilterState, action: FilterAction): FilterState {
         selectedWhiteGuide: new Set<WhiteGuideClassification>(),
         selectedMeals: new Set<MealType>(),
         selectedAvailability: new Set<AvailabilityFilter>(),
+        selectedUpcoming: new Set<UpcomingFilter>(),
       };
 
     default:
@@ -137,6 +146,7 @@ export function useFilters(restaurants: VenueSummary[]) {
     selectedWhiteGuide: new Set<WhiteGuideClassification>(),
     selectedMeals: new Set<MealType>(),
     selectedAvailability: new Set<AvailabilityFilter>(),
+    selectedUpcoming: new Set<UpcomingFilter>(),
   });
 
   // Filter restaurants based on current state
@@ -158,6 +168,7 @@ export function useFilters(restaurants: VenueSummary[]) {
     count += state.selectedWhiteGuide.size;
     count += state.selectedMeals.size;
     count += state.selectedAvailability.size;
+    count += state.selectedUpcoming.size;
 
     return count;
   }, [state]);

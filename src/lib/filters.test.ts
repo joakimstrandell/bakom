@@ -115,6 +115,25 @@ function filters(overrides: Partial<FilterState> = {}): FilterState {
 
 // ── No filters (identity) ───────────────────────────────────────
 
+describe("filterRestaurants — new and trending", () => {
+  const openedOn = new Date().toISOString().slice(0, 10);
+  const venues = [
+    makeRestaurant({ id: "new", openedOn }),
+    makeRestaurant({ id: "hot", trending: true }),
+    makeRestaurant({ id: "neither" }),
+  ];
+  const ids = (...selected: ("new" | "trending")[]) =>
+    filterRestaurants(venues, { ...DEFAULT_FILTERS, selectedUpcoming: new Set(selected) }).map(
+      (r) => r.id
+    );
+
+  it("shows places that match any of the selected", () => {
+    expect(ids("new")).toEqual(["new"]);
+    expect(ids("trending")).toEqual(["hot"]);
+    expect(ids("new", "trending")).toEqual(["new", "hot"]);
+  });
+});
+
 describe("filterRestaurants — no filters", () => {
   it("returns all restaurants when no filters are active", () => {
     const result = filterRestaurants(restaurants, DEFAULT_FILTERS);

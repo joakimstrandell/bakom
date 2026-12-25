@@ -1,0 +1,7 @@
+@layer app {
+  .badges {
+    display: inline-flex;
+    flex-shrink: 0;
+    gap: var(--space-1);
+  }
+}
