@@ -12,9 +12,9 @@
     line-height: 1;
   }
 
-  /* The score scale is dark enough for white at every score, see lib/colors.ts */
+  /* The score scale is light enough for dark text at every score, see lib/colors.ts */
   .scored {
-    color: #fff;
+    color: var(--color-text);
   }
 
   .sm {
