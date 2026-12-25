@@ -1,4 +1,5 @@
 import type { VenueSummary, MichelinDistinction, WhiteGuideClassification } from "../types";
+import { isNew, type UpcomingFilter } from "./upcoming";
 import { isOpen, opensToday, servesMeal, type MealType } from "./isOpen";
 
 // Range type for interval filters
@@ -25,6 +26,8 @@ export type FilterState = {
   // Meal type and availability filters
   selectedMeals: Set<MealType>;
   selectedAvailability: Set<AvailabilityFilter>;
+  // New and trending places (show those matching ANY of the selected)
+  selectedUpcoming: Set<UpcomingFilter>;
 };
 
 export const DEFAULT_FILTERS: FilterState = {
@@ -43,6 +46,7 @@ export const DEFAULT_FILTERS: FilterState = {
   selectedWhiteGuide: new Set(),
   selectedMeals: new Set(),
   selectedAvailability: new Set(),
+  selectedUpcoming: new Set(),
 };
 
 /** Check if a range filter is active (not at default bounds) */
@@ -94,6 +98,14 @@ export function filterRestaurants(
     // Price
     if (filters.selectedPrices.size > 0) {
       if (!r.priceRange || !filters.selectedPrices.has(r.priceRange)) return false;
+    }
+
+    // New or trending: must match at least one of the selected
+    if (filters.selectedUpcoming.size > 0) {
+      const matches =
+        (filters.selectedUpcoming.has("new") && isNew(r)) ||
+        (filters.selectedUpcoming.has("trending") && r.trending);
+      if (!matches) return false;
     }
 
     // Bakom Score range (0-100)

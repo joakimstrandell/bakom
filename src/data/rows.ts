@@ -44,6 +44,9 @@ type BaseRow = {
   rank_national: number | null;
   rank_region: number | null;
   metro_region: MetroRegion;
+  /** YYYY-MM-DD */
+  opened_on: string | null;
+  trending: boolean;
 };
 
 export type SummaryRow = BaseRow & { ratings: Record<string, SourceRating> | null };
@@ -119,13 +122,16 @@ function toBase(row: BaseRow, ratings: SourceRatings): Omit<Restaurant, "links">
     lat: row.lat,
     lng: row.lng,
     ratings,
-    bakomScore: row.score,
+    // New places are listed before anyone has rated them
+    bakomScore: row.score || null,
     bakomRank: row.rank_national,
     metroRegion: row.metro_region,
     // Left out when empty, so they take no space in the response
     ...(row.price_range && { priceRange: row.price_range }),
     ...(row.cuisine && { cuisine: row.cuisine }),
     ...(row.hours?.length && { hours: row.hours }),
+    ...(row.opened_on && { openedOn: row.opened_on }),
+    ...(row.trending && { trending: true }),
     ...(row.rank_region != null && { bakomRankRegion: row.rank_region }),
   };
 }

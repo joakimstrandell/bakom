@@ -5,6 +5,7 @@ import { MapPin, ArrowDownAZ, TrendingUp, Navigation } from "lucide-react";
 import type { VenueSummary } from "../types";
 import type { DataMode } from "../data/categories";
 import { ScoreBadge } from "./ScoreBadge";
+import { UpcomingBadges } from "./UpcomingBadges";
 import { calculateDistance, formatDistance } from "../lib/distance";
 
 const PRICE_LABELS: Record<string, string> = { budget: "€", mellan: "€€", lyx: "€€€" };
@@ -99,10 +100,17 @@ export default function RestaurantList({
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
 
+  // Rows differ in height, so a measured height must follow its venue, not its place in the list
+  const getItemKey = useCallback(
+    (index: number) => sortedRestaurants[index].id,
+    [sortedRestaurants]
+  );
+
   const virtualizer = useVirtualizer({
     count: sortedRestaurants.length,
     getScrollElement: () => parentRef.current,
     estimateSize: () => ITEM_HEIGHT,
+    getItemKey,
     overscan: 5,
     enabled: mounted,
   });
@@ -131,6 +139,9 @@ export default function RestaurantList({
         )}
         <div className="text-xs text-muted-foreground truncate mt-0.5">
           {r.address}
+        </div>
+        <div className="flex flex-wrap gap-1 mt-1 empty:hidden">
+          <UpcomingBadges venue={r} />
         </div>
         {r.bakomRank != null && (
           <div className="text-[10px] text-muted-foreground mt-0.5">

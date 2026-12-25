@@ -13,12 +13,14 @@ import {
   Coffee,
   Sun,
   Moon,
+  Sparkles,
 } from "lucide-react";
 import type { MichelinDistinction, WhiteGuideClassification } from "../types";
 import type { DataMode } from "../data/categories";
 import type { FilterState, Range, FilterAction, RangeFilterKey } from "../hooks/useFilters";
 import type { MealType } from "../lib/isOpen";
 import type { AvailabilityFilter } from "../lib/filters";
+import type { UpcomingFilter } from "../lib/upcoming";
 import { IconButton } from "./IconButton";
 import { FilterChip } from "./FilterChip";
 import { SectionHeader } from "./SectionHeader";
@@ -66,6 +68,8 @@ const AVAILABILITY_OPTIONS: { key: AvailabilityFilter }[] = [
   { key: "openNow" },
   { key: "opensToday" },
 ];
+
+const UPCOMING_OPTIONS: UpcomingFilter[] = ["new", "trending"];
 
 // ─── Props ───────────────────────────────────────────────────────
 
@@ -269,6 +273,24 @@ export default function Filters({
 
       {/* Filter sections */}
       <div className="flex-1 overflow-y-auto">
+        {/* New and trending places */}
+        <div className="px-5 py-4 border-b border-black/6 dark:border-white/6">
+          <SectionHeader icon={<Sparkles className="size-4" />}>
+            {t("upcoming.title")}
+          </SectionHeader>
+          <div className="flex flex-wrap gap-2">
+            {UPCOMING_OPTIONS.map((key) => (
+              <FilterChip
+                key={key}
+                onClick={() => dispatch({ type: "TOGGLE_UPCOMING", payload: key })}
+                active={state.selectedUpcoming.has(key)}
+              >
+                {t(`upcoming.${key}`)}
+              </FilterChip>
+            ))}
+          </div>
+        </div>
+
         {/* Michelin multi-select — not for fika */}
         {!isFika && <div className="px-5 py-4 border-b border-black/6 dark:border-white/6">
           <SectionHeader icon={<Award className="size-4" />}>Michelin</SectionHeader>

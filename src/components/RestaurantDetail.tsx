@@ -14,6 +14,7 @@ import {
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { ScoreBadge } from "./ScoreBadge";
+import { UpcomingBadges } from "./UpcomingBadges";
 import { StarDisplay, PipDisplay } from "./Ratings";
 import { Button } from "./ui/button";
 import { IconButton } from "./IconButton";
@@ -154,6 +155,9 @@ export default function RestaurantDetail({
             {r.cuisine && (
               <p className="text-sm text-muted-foreground mt-0.5 truncate">{r.cuisine}</p>
             )}
+            <div className="flex flex-wrap items-center gap-1 mt-1.5 empty:hidden">
+              <UpcomingBadges venue={r} />
+            </div>
             {r.bakomRank != null && (
               <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
                 <Trophy className="size-3" />

@@ -66,6 +66,11 @@
     "master_class": "Master Class",
     "global_master_class": "Global Master Class"
   },
+  "upcoming": {
+    "title": "New and trending",
+    "new": "New",
+    "trending": "Hot right now"
+  },
   "list": {
     "restaurants_one": "{{count}} restaurant",
     "restaurants_other": "{{count}} restaurants",

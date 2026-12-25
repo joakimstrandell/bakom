@@ -22,5 +22,7 @@ export function toVenueSummary(venue: Restaurant): VenueSummary {
     bakomRank: venue.bakomRank,
     bakomRankRegion: venue.bakomRankRegion,
     metroRegion: venue.metroRegion,
+    openedOn: venue.openedOn,
+    trending: venue.trending,
   };
 }

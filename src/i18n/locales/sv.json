@@ -66,6 +66,11 @@
     "master_class": "Mästarklass",
     "global_master_class": "Global Mästarklass"
   },
+  "upcoming": {
+    "title": "Nytt och hett",
+    "new": "Nytt",
+    "trending": "Hett just nu"
+  },
   "list": {
     "restaurants_one": "{{count}} restaurang",
     "restaurants_other": "{{count}} restauranger",

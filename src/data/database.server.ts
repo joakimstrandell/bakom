@@ -43,11 +43,14 @@ function getPool(): pg.Pool {
 
 // ─── Lists ───────────────────────────────────────────────────────
 
-const LISTED = "v.removed_at is null and v.score > 0 and v.lat is not null and v.lng is not null";
+/** New and trending places are shown before they have a score. */
+const LISTED = `v.removed_at is null and v.lat is not null and v.lng is not null
+  and (v.score > 0 or v.opened_on is not null or v.trending)`;
 
 const LIST_SQL = `
   select v.slug, v.name, v.address, v.city, v.price_range, v.cuisine, v.hours, v.lat, v.lng,
          v.google_rating, v.score, v.rank_national, v.rank_region, v.metro_region,
+         v.opened_on::text, v.trending,
          (select jsonb_object_agg(s.source, s.rating)
           from public.venue_sources s
           where s.venue_id = v.id and s.rating is not null) as ratings
@@ -96,6 +99,7 @@ export function findVenueSummaries(category: DataMode): Promise<VenueSummary[]> 
 const DETAILS_SQL = `
   select v.slug, v.name, v.address, v.city, v.price_range, v.cuisine, v.hours, v.lat, v.lng,
          v.google_rating, v.score, v.rank_national, v.rank_region, v.metro_region,
+         v.opened_on::text, v.trending,
          v.category, v.phone, v.website, v.google_rating_count, v.google_maps_uri, v.score_raw,
          (select jsonb_agg(jsonb_build_object(
             'source', s.source, 'url', s.url, 'rating', s.rating,
