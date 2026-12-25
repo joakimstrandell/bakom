@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Clock, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-react";
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
+import { cuisineLabel } from "../lib/cuisines";
 import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { priceLabel } from "../lib/price";
 import {
@@ -21,9 +22,7 @@ import { ReviewQuotes } from "./ReviewQuotes";
 import { SuggestChange } from "./SuggestDialogs";
 import styles from "./RestaurantDetail.module.css";
 
-const MICHELIN_LABELS: Record<MichelinDistinction, string> = {
-  selected: "Selected",
-  bib_gourmand: "Bib Gourmand",
+const MICHELIN_SYMBOLS: Partial<Record<MichelinDistinction, string>> = {
   "1_star": "★",
   "2_star": "★★",
   "3_star": "★★★",
@@ -132,7 +131,7 @@ function SourceRatings({ venue }: { venue: Venue }) {
       href: links.michelin,
       rating: ratings.michelin && (
         <span className={styles.michelin} role="img" aria-label={t(`michelin.${ratings.michelin}`)}>
-          {MICHELIN_LABELS[ratings.michelin]}
+          {MICHELIN_SYMBOLS[ratings.michelin] ?? t(`michelin.${ratings.michelin}`)}
         </span>
       ),
     },
@@ -268,7 +267,7 @@ export default function RestaurantDetail({
   detailsFailed = false,
 }: RestaurantDetailProps) {
   const { t } = useTranslation();
-  const facts = [r.cuisine, priceLabel(r.priceRange)].filter(Boolean).join(" · ");
+  const facts = [cuisineLabel(r.cuisine, t), priceLabel(r.priceRange)].filter(Boolean).join(" · ");
   const place = encodeURIComponent([r.name, r.address, r.city].filter(Boolean).join(" "));
 
   return (

@@ -15,6 +15,7 @@ import { List, MapIcon, SlidersHorizontal } from "lucide-react";
 import { CategoryNav } from "../components/CategoryNav";
 import { FeedbackDialog } from "../components/FeedbackDialog";
 import Filters from "../components/Filters";
+import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
@@ -203,6 +204,7 @@ function MapLayout() {
         />
         <div className={styles.tools}>
           <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
+          <LanguageSwitcher />
           <FeedbackDialog />
           <IconButton
             variant={activeFilterCount > 0 ? "solid" : "outline"}

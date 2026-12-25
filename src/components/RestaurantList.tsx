@@ -37,7 +37,7 @@ export default function RestaurantList({
   dataMode,
   sort,
 }: RestaurantListProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const scroller = useRef<HTMLDivElement>(null);
 
   // Calculate distances for all restaurants (memoized)
@@ -57,14 +57,14 @@ export default function RestaurantList({
     if (sort === shownScore(sort)) return restaurants;
     const sorted = [...restaurants];
     if (sort === "name") {
-      sorted.sort((a, b) => a.name.localeCompare(b.name, "sv"));
+      sorted.sort((a, b) => a.name.localeCompare(b.name, i18n.language));
     } else {
       sorted.sort(
         (a, b) => (distances.get(a.id) ?? Infinity) - (distances.get(b.id) ?? Infinity) || 0
       );
     }
     return sorted;
-  }, [restaurants, sort, distances]);
+  }, [restaurants, sort, distances, i18n.language]);
 
   // Track hydration — render static list during SSR for search engines
   const [mounted, setMounted] = useState(false);

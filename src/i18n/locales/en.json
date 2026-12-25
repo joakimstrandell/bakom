@@ -24,7 +24,7 @@
     "malmo": "Malmö"
   },
   "filters": {
-    "title": "Filter",
+    "title": "Filters",
     "showing": "Showing <strong>{{count}}</strong> of {{total}} restaurants",
     "showing_bars": "Showing <strong>{{count}}</strong> of {{total}} bars",
     "showing_fika": "Showing <strong>{{count}}</strong> of {{total}} fika spots",
@@ -44,23 +44,55 @@
     "sources_hint": "Newspapers, guides and visitors",
     "lowest": "{{name}}, lowest",
     "highest": "{{name}}, highest",
-    "show": "Show {{count}} places",
+    "show_one": "Show {{count}} place",
+    "show_other": "Show {{count}} places",
     "clear_short": "Clear"
   },
   "cuisines": {
-    "Crossover": "Crossover",
-    "Frankrike": "French",
-    "Asien": "Asian",
-    "Italien": "Italian",
-    "Klassiskt": "Classic",
-    "Amerika": "American",
-    "Spanien": "Spanish",
-    "Fokus på fisk": "Seafood",
-    "Veganskt": "Vegan",
-    "Mellanöstern": "Middle Eastern",
-    "Latinamerika": "Latin American",
+    "Restaurang": "Restaurant",
+    "Hotell": "Hotel",
+    "Vinbar": "Wine bar",
+    "Cocktailbar": "Cocktail bar",
+    "Bryggpub": "Brewpub",
+    "Fisk & skaldjur": "Seafood",
+    "Hamburgare": "Burgers",
+    "Asiatiskt": "Asian",
+    "Asiatisk fusion": "Asian fusion",
+    "Medelhav": "Mediterranean",
+    "Franskt": "French",
     "Mexikanskt": "Mexican",
-    "Fokus på kött": "Steakhouse"
+    "Italienskt": "Italian",
+    "Bageri": "Bakery",
+    "Glass": "Ice cream",
+    "Konditori": "Patisserie",
+    "Choklad": "Chocolate",
+    "Smörgåsar": "Sandwiches",
+    "Veganskt": "Vegan",
+    "Vegetariskt": "Vegetarian",
+    "Japanskt": "Japanese",
+    "Indiskt": "Indian",
+    "Thaimat": "Thai",
+    "Kinesiskt": "Chinese",
+    "Vietnamesiskt": "Vietnamese",
+    "Skandinaviskt": "Scandinavian",
+    "Turkiskt": "Turkish",
+    "Libanesiskt": "Lebanese",
+    "Europeiskt": "European",
+    "Grekiskt": "Greek",
+    "Koreanskt": "Korean",
+    "Persiskt": "Persian",
+    "Spanskt": "Spanish",
+    "Tyskt": "German",
+    "Hawaiianskt": "Hawaiian",
+    "Peruanskt": "Peruvian",
+    "Tjeckiskt": "Czech",
+    "Sydamerikanskt": "South American",
+    "Bangladeshiskt": "Bangladeshi",
+    "Österrikiskt": "Austrian",
+    "Danskt": "Danish",
+    "Brasilianskt": "Brazilian",
+    "Ukrainskt": "Ukrainian",
+    "Karibiskt": "Caribbean"
   },
   "whiteguide": {
     "recommended": "Recommended",
@@ -115,7 +147,7 @@
     "closed_now": "Closed",
     "closed": "Closed",
     "opens_at": "Opens at {{time}}",
-    "opens_day": "Opens {{day}} {{time}}",
+    "opens_day": "Opens {{day}} at {{time}}",
     "load_error": "Could not load all details. Close and reopen the place to try again.",
     "close": "Close",
     "resize": "Resize",
@@ -171,10 +203,6 @@
     "show": "Show my location",
     "here": "You are here"
   },
-  "language": {
-    "en": "English",
-    "sv": "Svenska"
-  },
   "search": {
     "placeholder": "Name, cuisine or address",
     "no_results": "No matches"
@@ -197,5 +225,14 @@
   "map": {
     "zoom_in": "Zoom in",
     "zoom_out": "Zoom out"
+  },
+  "seo": {
+    "restaurants": "Discover and compare Sweden's best restaurants — ratings from Michelin, White Guide, Google and more, all in one place.",
+    "bars": "Discover and compare Sweden's best bars — ratings from Michelin, White Guide, Google and more.",
+    "fika": "Discover and compare Sweden's best cafés, bakeries and patisseries — ratings all in one place.",
+    "hotels": "Discover and compare Sweden's best hotels — ratings from Michelin, White Guide and more.",
+    "total": "Bakom score: {{score}}/100",
+    "critics": "Critics: {{score}}/100",
+    "people": "People: {{score}}/100"
   }
 }

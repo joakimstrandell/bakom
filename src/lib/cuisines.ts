@@ -1,3 +1,4 @@
+import type { TFunction } from "i18next";
 import type { VenueSummary } from "../types";
 
 const GENERIC_TYPES = new Set(["Restaurang", "Café", "Bar", "Hotell"]);
@@ -18,4 +19,13 @@ export function deriveCuisines(data: Pick<VenueSummary, "cuisine">[]): string[] 
     .filter(([, n]) => n >= 3)
     .sort((a, b) => b[1] - a[1])
     .map(([k]) => k);
+}
+
+/** "Italienskt, Pizza" → "Italian, Pizza". The data has Swedish names. */
+export function cuisineLabel(cuisine: string | undefined, t: TFunction): string {
+  if (!cuisine) return "";
+  return cuisine
+    .split(",")
+    .map((name) => t(`cuisines.${name.trim()}`, { defaultValue: name.trim() }))
+    .join(", ");
 }
