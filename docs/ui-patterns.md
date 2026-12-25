@@ -23,11 +23,11 @@ A place in the list is a link, so it can be opened in a new tab.
 
 ## Escape
 
-Closes one thing at a time, topmost first: menu or dialog, then filters, then place details. UI SDK handles popups and drawers. `_map.tsx` handles the desktop panels.
+Closes one thing at a time, topmost first: menu or dialog, then filters, then place details. UI SDK handles popups and drawers, `PeekSheet` the place details on phones. `_map.tsx` handles the desktop panels.
 
 ## Layers
 
-Popups and drawers use the browser's top layer and need no z-index. The rest use the `--z-*` tokens in `src/ui/styles/tokens.css`.
+Popups and drawers (except `PeekSheet`) use the browser's top layer and need no z-index. The rest use the `--z-*` tokens in `src/ui/styles/tokens.css`.
 
 ## Map
 
