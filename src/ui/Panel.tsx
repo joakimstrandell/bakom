@@ -1,18 +1,17 @@
 import { createContext, use, useId, useRef, type ReactNode } from "react";
-import {
-  Drawer,
-  DrawerBackdrop,
-  DrawerContent,
-  DrawerHandle,
-  DrawerTitle,
-} from "@ui-sdk/react/drawer";
+import { Drawer, DrawerBackdrop, DrawerContent, DrawerTitle } from "@ui-sdk/react/drawer";
 import { X } from "lucide-react";
 import { clsx } from "clsx";
 import { IconButton } from "./Button";
+import { PeekSheet } from "./PeekSheet";
 import { useIsDesktop } from "./useMediaQuery";
 import styles from "./Panel.module.css";
 
-type PanelContextValue = { desktop: boolean; titleId: string; close: () => void };
+type PanelContextValue = {
+  kind: "side" | "peek" | "drawer";
+  titleId: string;
+  close: () => void;
+};
 
 const PanelContext = createContext<PanelContextValue | null>(null);
 
@@ -38,12 +37,13 @@ export type PanelProps = {
 export function Panel({ open, onClose, peek, className, children }: PanelProps) {
   const desktop = useIsDesktop();
   const titleId = useId();
+  const kind = desktop ? "side" : peek ? "peek" : "drawer";
 
   // Keep showing the last content while the panel slides out
   const lastChildren = useRef(children);
   if (open) lastChildren.current = children;
   const content = (
-    <PanelContext value={{ desktop, titleId, close: onClose }}>{lastChildren.current}</PanelContext>
+    <PanelContext value={{ kind, titleId, close: onClose }}>{lastChildren.current}</PanelContext>
   );
 
   if (desktop) {
@@ -59,25 +59,25 @@ export function Panel({ open, onClose, peek, className, children }: PanelProps) 
     );
   }
 
-  return (
-    <Drawer
-      open={open}
-      onOpenChange={(next) => !next && onClose()}
-      {...(peek && { snapPoints: [0.5, 1], modalAbove: 0.5 })}
-    >
-      <DrawerBackdrop className={styles.backdrop} />
-      <DrawerContent
-        initialFocus="content"
-        className={clsx(styles.drawer, className)}
-        data-peek={peek ? "" : undefined}
+  if (peek) {
+    return (
+      <PeekSheet
+        open={open}
+        onClose={onClose}
+        handleLabel={peek.handleLabel}
+        titleId={titleId}
+        className={className}
       >
-        {peek ? (
-          <DrawerHandle aria-label={peek.handleLabel} className={styles.handle}>
-            <span className={styles.grip} />
-          </DrawerHandle>
-        ) : (
-          <div className={styles.grip} aria-hidden />
-        )}
+        {content}
+      </PeekSheet>
+    );
+  }
+
+  return (
+    <Drawer open={open} onOpenChange={(next) => !next && onClose()}>
+      <DrawerBackdrop className={styles.backdrop} />
+      <DrawerContent initialFocus="content" className={clsx(styles.drawer, className)}>
+        <div className={styles.grip} aria-hidden />
         {content}
       </DrawerContent>
     </Drawer>
@@ -85,9 +85,9 @@ export function Panel({ open, onClose, peek, className, children }: PanelProps) 
 }
 
 export function PanelHeader({ closeLabel, children }: { closeLabel: string; children: ReactNode }) {
-  const { close } = usePanel();
+  const { kind, close } = usePanel();
   return (
-    <div className={styles.header}>
+    <div className={styles.header} data-kind={kind}>
       <div className={styles.heading}>{children}</div>
       <IconButton label={closeLabel} onClick={close}>
         <X aria-hidden />
@@ -98,8 +98,8 @@ export function PanelHeader({ closeLabel, children }: { closeLabel: string; chil
 
 /** Names the panel. Every panel needs one. */
 export function PanelTitle({ children }: { children: ReactNode }) {
-  const { desktop, titleId } = usePanel();
-  if (!desktop) return <DrawerTitle className={styles.title}>{children}</DrawerTitle>;
+  const { kind, titleId } = usePanel();
+  if (kind === "drawer") return <DrawerTitle className={styles.title}>{children}</DrawerTitle>;
   return (
     <h2 id={titleId} className={styles.title}>
       {children}
@@ -109,7 +109,12 @@ export function PanelTitle({ children }: { children: ReactNode }) {
 
 /** The part that scrolls. */
 export function PanelBody({ children }: { children: ReactNode }) {
-  return <div className={styles.body}>{children}</div>;
+  const { kind } = usePanel();
+  return (
+    <div className={styles.body} data-kind={kind}>
+      {children}
+    </div>
+  );
 }
 
 /** Stays in view below the scrolling part. */

@@ -60,6 +60,7 @@ Style states with the `data-*` attributes UI SDK sets, such as `data-open`, `dat
 
 ## Accessibility
 
+- `PeekSheet` is the phone version of a `Panel` with `peek`, and our own. UI SDK moves such a drawer with script on every touch, which lags with many markers on the map. Ours is one native scroll area for both the sheet and its content, with snap points at half and full height. Never move it, or toggle `inert` on the page behind it, while a finger is down.
 - Every icon-only control has a label, every `Dialog` a title and every `Panel` a `PanelTitle`.
 - Text is at least 4.5:1 against its background. Edges of fields are at least 3:1.
 - Controls get bigger on touch screens through the `--control-*` size tokens.
