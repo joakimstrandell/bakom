@@ -17,7 +17,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places in the list are links, so they open in new tabs
 
 ### Changed
-- The header is grouped: category, area, order and filter to the left, search and a menu with language and feedback to the right
+- The header is grouped: the category in the center, area, order and filter to the left, search and a menu with language and feedback to the right
+- On desktop, the list is to the right of the map, and filters and place details open from the left
 - The buttons, menus and search in the header are smaller, and as tall as the category selector
 - The panels beside the map on desktop and the message when your position is unavailable are now UI SDK components
 - Score badges always have dark text, on a bright scale from red through yellow to green

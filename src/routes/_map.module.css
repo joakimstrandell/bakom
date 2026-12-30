@@ -7,11 +7,12 @@
     overflow: hidden;
   }
 
-  /* What you are looking at to the left, finding something else to the right */
+  /* The category is in the center. If the left side needs more room, it moves over a little. */
   .header {
     position: relative;
     z-index: var(--z-header);
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) auto minmax(0, 1fr);
     align-items: center;
     gap: var(--space-2);
     min-height: var(--header-height);
@@ -43,7 +44,6 @@
 
   .tools {
     display: flex;
-    flex: 1;
     justify-content: flex-end;
     gap: var(--space-2);
     min-width: 0;
@@ -52,6 +52,8 @@
   .main {
     position: relative;
     display: flex;
+    /* The list is first on the page, so Tab gets there before the markers on the map */
+    flex-direction: row-reverse;
     flex: 1;
     min-height: 0;
     overflow: hidden;
@@ -60,7 +62,7 @@
   .list {
     flex-shrink: 0;
     width: 21rem;
-    border-inline-end: 1px solid var(--color-divider);
+    border-inline-start: 1px solid var(--color-divider);
     background: var(--color-surface);
   }
 
@@ -100,6 +102,7 @@
 
   @media (max-width: 767px) {
     .header {
+      display: flex;
       flex-wrap: wrap;
       padding: var(--space-2) var(--space-3);
     }
@@ -114,6 +117,7 @@
       flex: none;
     }
 
+    /* On the second row */
     .refine {
       order: 1;
       width: 100%;

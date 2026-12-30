@@ -8,22 +8,23 @@ The breakpoint is 768px: `useIsDesktop()` in code and `max-width: 767px` in CSS.
 
 | | Desktop | Phone |
 |---|---|---|
-| List and map | Side by side | One at a time, with a button to switch |
-| Place details | Panel to the right | Drawer. Opens halfway. Swipe up for all of it, down to close, or tap outside |
-| Filters | Panel to the right | Drawer with a button that shows the number of matches |
+| List and map | Side by side, with the list to the right | One at a time, with a button to switch |
+| Place details | Panel from the left | Drawer. Opens halfway. Swipe up for all of it, down to close, or tap outside |
+| Filters | Panel from the left, below its button | Drawer with a button that shows the number of matches |
 | Search, feedback | Centered dialog | Sheet, swipe down to close |
 
 The map is never `display: none`, since Leaflet then loses its size. The list slides over it, and whatever is hidden gets `visibility: hidden` or `inert`, so Tab and screen readers skip it.
 
 ## Header
 
-Controls are grouped by what they do, in the same order everywhere:
+Controls are grouped by what they do:
 
-1. What you are looking at: category, area, order, filter
-2. Finding something else: search
-3. The app itself: the "⋯" menu, with language and feedback
+1. The category, which matters most
+2. Narrowing it down: area, order, filter
+3. Finding something else: search
+4. The app itself: the "⋯" menu, with language and feedback
 
-On a desktop the first group is to the left and the others to the right. The search is a round button where there is little room. On a phone, category, search and the menu are on the first row, and area, order and filter share the second. All controls use the `sm` size and the grey `soft` look. Put a new control in its group, and anything about the app in the menu.
+On a desktop the category is in the center, area, order and filter to the left, and search and the menu to the right. If the left side needs more room, the category moves over a little. The search is a round button where there is little room. On a phone, category, search and the menu are on the first row, and area, order and filter share the second. All controls use the `sm` size and the grey `soft` look. Put a new control in its group, and anything about the app in the menu.
 
 ## Events
 
