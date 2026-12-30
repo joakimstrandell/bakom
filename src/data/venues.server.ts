@@ -9,4 +9,4 @@ import * as sample from "./sample.server";
 
 const useSample = !process.env.DATABASE_URL && process.env.VERCEL_ENV !== "production";
 
-export const { findVenueSummaries, findVenueDetails } = useSample ? sample : database;
+export const { findVenueSummaries, findVenueDetails, findVenueExtras } = useSample ? sample : database;

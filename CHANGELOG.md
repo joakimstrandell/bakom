@@ -18,6 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places in the list are links, so they open in new tabs
 
 ### Changed
+- Places open with all their details at once, without waiting for the server, and the map no longer freezes for a moment when one is opened
 - The header is grouped: the category in the center, area, order and filter to the left, search and a menu with language and feedback to the right
 - On desktop, the list is to the right of the map, and filters and place details open from the left
 - The buttons, menus and search in the header are smaller, and as tall as the category selector

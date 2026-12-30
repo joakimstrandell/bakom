@@ -7,6 +7,7 @@ import {
   createFileRoute,
   Outlet,
   useNavigate,
+  useRouter,
   useRouterState,
 } from "@tanstack/react-router";
 import { lazy, Suspense, useState, useCallback, useEffect, useMemo } from "react";
@@ -25,6 +26,7 @@ import { CATEGORY_ROUTES, VENUE_ROUTES, parseMapPath } from "../data/categories"
 import {
   getVenueList,
   hasVenueList,
+  loadVenueExtras,
   loadVenueList,
   venueListUrl,
   type VenueDetails,
@@ -80,6 +82,7 @@ const PANEL_WIDTH = 384;
 function MapLayout() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const router = useRouter();
 
   // ─── Data Mode and open venue (derived from URL path) ─────────
   // `location` changes on click, `matches` once the target has loaded. Show the target
@@ -90,6 +93,7 @@ function MapLayout() {
     ? target
     : parseMapPath(activeMatch.pathname);
   const { venues: allData, cuisines } = getVenueList(dataMode);
+  useEffect(() => void loadVenueExtras(dataMode), [dataMode]);
 
   // Details arrive with the detail route, after the panel has opened with the list entry
   const venueMatch =
@@ -154,6 +158,13 @@ function MapLayout() {
       navigate({ to: VENUE_ROUTES[dataMode], params: { id: venue.id } });
     },
     [navigate, dataMode]
+  );
+
+  const preloadVenue = useCallback(
+    (venue: VenueSummary) => {
+      void router.preloadRoute({ to: VENUE_ROUTES[dataMode], params: { id: venue.id } });
+    },
+    [router, dataMode]
   );
 
   const closeVenue = useCallback(() => {
@@ -225,6 +236,7 @@ function MapLayout() {
                 userLocation={location.location}
                 selectedRestaurant={selectedRestaurant}
                 onSelectRestaurant={selectVenue}
+                onPreloadRestaurant={preloadVenue}
                 region={region}
                 covered={covered}
               />

@@ -19,6 +19,7 @@ import { Route as MapBIdRouteImport } from './routes/_map/b.$id'
 import { Route as MapFIdRouteImport } from './routes/_map/f.$id'
 import { Route as MapHIdRouteImport } from './routes/_map/h.$id'
 import { Route as MapRIdRouteImport } from './routes/_map/r.$id'
+import { Route as ApiVenueExtrasCategoryRouteImport } from './routes/api/venue-extras.$category'
 import { Route as ApiVenuesCategoryRouteImport } from './routes/api/venues.$category'
 
 const MapRoute = MapRouteImport.update({
@@ -70,6 +71,11 @@ const MapRIdRoute = MapRIdRouteImport.update({
   path: '/r/$id',
   getParentRoute: () => MapRoute,
 } as any)
+const ApiVenueExtrasCategoryRoute = ApiVenueExtrasCategoryRouteImport.update({
+  id: '/api/venue-extras/$category',
+  path: '/api/venue-extras/$category',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiVenuesCategoryRoute = ApiVenuesCategoryRouteImport.update({
   id: '/api/venues/$category',
   path: '/api/venues/$category',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/f/$id': typeof MapFIdRoute
   '/h/$id': typeof MapHIdRoute
   '/r/$id': typeof MapRIdRoute
+  '/api/venue-extras/$category': typeof ApiVenueExtrasCategoryRoute
   '/api/venues/$category': typeof ApiVenuesCategoryRoute
 }
 export interface FileRoutesByTo {
@@ -98,6 +105,7 @@ export interface FileRoutesByTo {
   '/f/$id': typeof MapFIdRoute
   '/h/$id': typeof MapHIdRoute
   '/r/$id': typeof MapRIdRoute
+  '/api/venue-extras/$category': typeof ApiVenueExtrasCategoryRoute
   '/api/venues/$category': typeof ApiVenuesCategoryRoute
 }
 export interface FileRoutesById {
@@ -112,6 +120,7 @@ export interface FileRoutesById {
   '/_map/f/$id': typeof MapFIdRoute
   '/_map/h/$id': typeof MapHIdRoute
   '/_map/r/$id': typeof MapRIdRoute
+  '/api/venue-extras/$category': typeof ApiVenueExtrasCategoryRoute
   '/api/venues/$category': typeof ApiVenuesCategoryRoute
 }
 export interface FileRouteTypes {
@@ -126,6 +135,7 @@ export interface FileRouteTypes {
     | '/f/$id'
     | '/h/$id'
     | '/r/$id'
+    | '/api/venue-extras/$category'
     | '/api/venues/$category'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -138,6 +148,7 @@ export interface FileRouteTypes {
     | '/f/$id'
     | '/h/$id'
     | '/r/$id'
+    | '/api/venue-extras/$category'
     | '/api/venues/$category'
   id:
     | '__root__'
@@ -151,12 +162,14 @@ export interface FileRouteTypes {
     | '/_map/f/$id'
     | '/_map/h/$id'
     | '/_map/r/$id'
+    | '/api/venue-extras/$category'
     | '/api/venues/$category'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   MapRoute: typeof MapRouteWithChildren
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
+  ApiVenueExtrasCategoryRoute: typeof ApiVenueExtrasCategoryRoute
   ApiVenuesCategoryRoute: typeof ApiVenuesCategoryRoute
 }
 
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof MapRIdRouteImport
       parentRoute: typeof MapRoute
     }
+    '/api/venue-extras/$category': {
+      id: '/api/venue-extras/$category'
+      path: '/api/venue-extras/$category'
+      fullPath: '/api/venue-extras/$category'
+      preLoaderRoute: typeof ApiVenueExtrasCategoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/venues/$category': {
       id: '/api/venues/$category'
       path: '/api/venues/$category'
@@ -293,6 +313,7 @@ const MapRouteWithChildren = MapRoute._addFileChildren(MapRouteChildren)
 const rootRouteChildren: RootRouteChildren = {
   MapRoute: MapRouteWithChildren,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
+  ApiVenueExtrasCategoryRoute: ApiVenueExtrasCategoryRoute,
   ApiVenuesCategoryRoute: ApiVenuesCategoryRoute,
 }
 export const routeTree = rootRouteImport

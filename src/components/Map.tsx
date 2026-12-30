@@ -12,9 +12,10 @@ import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
-import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { lazy, memo, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
+import { PRELOAD_DELAY } from "../lib/preload";
 import type { RankedVenue } from "../lib/sorting";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
@@ -302,6 +303,50 @@ function PanToSelected({
   return null;
 }
 
+type VenueMarkerProps = {
+  venue: RankedVenue;
+  isSelected: boolean;
+  onSelect: (venue: RankedVenue) => void;
+  onEnter: (venue: RankedVenue, marker: HTMLElement | undefined) => void;
+  onLeave: () => void;
+};
+
+/**
+ * One place on the map. There are thousands, so they only update when they change: pass props
+ * that stay the same between renders. A new `position` array, even with the same numbers, makes
+ * Leaflet move the marker and work out its clusters again, which froze the page on every click.
+ */
+const VenueMarker = memo(function VenueMarker({
+  venue,
+  isSelected,
+  onSelect,
+  onEnter,
+  onLeave,
+}: VenueMarkerProps) {
+  const position = useMemo((): [number, number] => [venue.lat!, venue.lng!], [venue]);
+  const eventHandlers = useMemo(
+    () => ({
+      click: () => onSelect(venue),
+      mouseover: (e: L.LeafletMouseEvent) => {
+        // The details of the selected place are already open
+        if (!isSelected) onEnter(venue, e.target.getElement());
+      },
+      mouseout: onLeave,
+    }),
+    [venue, isSelected, onSelect, onEnter, onLeave]
+  );
+  return (
+    <Marker
+      position={position}
+      icon={getMarkerIcon(venue, isSelected)}
+      alt={venue.name}
+      zIndexOffset={isSelected ? 1000 : 0}
+      riseOnHover
+      eventHandlers={eventHandlers}
+    />
+  );
+});
+
 /** The places move away from under the pointer, and the preview with them */
 function HidePreviewOnMove({ onMove }: { onMove: () => void }) {
   useMapEvents({ movestart: onMove, zoomstart: onMove });
@@ -315,6 +360,8 @@ type MapProps = {
   userLocation: UserLocation;
   selectedRestaurant?: VenueSummary | null;
   onSelectRestaurant?: (restaurant: VenueSummary) => void;
+  /** The pointer has rested on a place, so it is likely to be opened */
+  onPreloadRestaurant?: (restaurant: VenueSummary) => void;
   region: RegionFilter;
   covered: CoveredArea;
 };
@@ -327,6 +374,7 @@ export default function Map({
   userLocation,
   selectedRestaurant,
   onSelectRestaurant,
+  onPreloadRestaurant,
   region,
   covered,
 }: MapProps) {
@@ -350,7 +398,30 @@ export default function Map({
   // One preview for all places. A tap has no hover, and opens the place at once.
   const canHover = useMediaQuery("(hover: hover)");
   const [preview] = useState(() => createHoverCardController<RankedVenue>());
-  const hidePreview = useCallback(() => void preview.close(), [preview]);
+  const preloadTimer = useRef<number>(undefined);
+  const hidePreview = useCallback(() => {
+    window.clearTimeout(preloadTimer.current);
+    preview.close();
+  }, [preview]);
+  useEffect(() => () => window.clearTimeout(preloadTimer.current), []);
+
+  const selectVenue = useCallback(
+    (venue: RankedVenue) => {
+      hidePreview();
+      onSelectRestaurant?.(venue);
+    },
+    [hidePreview, onSelectRestaurant]
+  );
+
+  const enterVenue = useCallback(
+    (venue: RankedVenue, anchor: HTMLElement | undefined) => {
+      if (!canHover) return;
+      void preview.open({ payload: venue, anchor });
+      window.clearTimeout(preloadTimer.current);
+      preloadTimer.current = window.setTimeout(() => onPreloadRestaurant?.(venue), PRELOAD_DELAY);
+    },
+    [canHover, preview, onPreloadRestaurant]
+  );
 
   return (
     <MapContainer
@@ -453,31 +524,16 @@ export default function Map({
           });
         }}
       >
-        {restaurants.map((r) => {
-          const isSelected = selectedRestaurant?.id === r.id;
-          return (
-            <Marker
-              key={r.id}
-              position={[r.lat!, r.lng!]}
-              icon={getMarkerIcon(r, isSelected)}
-              alt={r.name}
-              zIndexOffset={isSelected ? 1000 : 0}
-              riseOnHover
-              eventHandlers={{
-                click: () => {
-                  hidePreview();
-                  onSelectRestaurant?.(r);
-                },
-                mouseover: (e: L.LeafletMouseEvent) => {
-                  // The details of the selected place are already open
-                  if (!canHover || isSelected) return;
-                  void preview.open({ payload: r, anchor: e.target.getElement() });
-                },
-                mouseout: hidePreview,
-              }}
-            />
-          );
-        })}
+        {restaurants.map((r) => (
+          <VenueMarker
+            key={r.id}
+            venue={r}
+            isSelected={selectedRestaurant?.id === r.id}
+            onSelect={selectVenue}
+            onEnter={enterVenue}
+            onLeave={hidePreview}
+          />
+        ))}
       </MarkerClusterGroup>
     </MapContainer>
   );
