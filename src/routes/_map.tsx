@@ -10,7 +10,7 @@ import {
   useRouter,
   useRouterState,
 } from "@tanstack/react-router";
-import { lazy, Suspense, useState, useCallback, useEffect, useMemo } from "react";
+import { lazy, Suspense, useState, useCallback, useEffect, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { List, MapIcon, SlidersHorizontal } from "lucide-react";
 import { AppMenu } from "../components/AppMenu";
@@ -19,7 +19,7 @@ import Filters from "../components/Filters";
 import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
-import RestaurantList from "../components/RestaurantList";
+import RestaurantList, { type RestaurantListHandle } from "../components/RestaurantList";
 import { SortSelect } from "../components/SortSelect";
 import { VenueSearch } from "../components/VenueSearch";
 import { CATEGORY_ROUTES, VENUE_ROUTES, parseMapPath } from "../data/categories";
@@ -147,18 +147,47 @@ function MapLayout() {
   const [mobileView, setMobileView] = useState<"map" | "list">("map");
   const mapHidden = !desktop && mobileView === "list";
 
+  // The open place was in view in the list when the map took over, so the list stays put
+  const wasInView = useRef(false);
+
   // Opening a place shows it, so the filters step aside
   const selectedId = selectedRestaurant?.id;
   useEffect(() => {
+    wasInView.current = false;
     if (selectedId) setFiltersOpen(false);
   }, [selectedId]);
 
   // The search also finds places that the filters leave out. The open place always gets a pin.
+  const selectedInList = useMemo(
+    () => filtered.some((venue) => venue.id === selectedId),
+    [filtered, selectedId]
+  );
   const mapVenues = useMemo(() => {
-    if (!selectedId || filtered.some((venue) => venue.id === selectedId)) return filtered;
+    if (!selectedId || selectedInList) return filtered;
     const selected = rankedVenues.find((venue) => venue.id === selectedId);
     return selected ? [...filtered, selected] : filtered;
-  }, [selectedId, filtered, rankedVenues]);
+  }, [selectedId, selectedInList, filtered, rankedVenues]);
+
+  // On a phone, the open place can be shown in the view that is hidden
+  const list = useRef<RestaurantListHandle>(null);
+  const otherView = () => {
+    if (desktop || !selectedRestaurant) return undefined;
+    if (mobileView === "list") {
+      const { lat, lng } = selectedRestaurant;
+      if (lat == null || lng == null) return undefined;
+      const showOnMap = () => {
+        wasInView.current = list.current?.isInView(selectedRestaurant.id) ?? false;
+        setMobileView("map");
+      };
+      return { view: "map" as const, onShow: showOnMap };
+    }
+    if (!selectedInList) return undefined;
+    const showInList = () => {
+      if (!wasInView.current) list.current?.reveal(selectedRestaurant.id);
+      setMobileView("list");
+    };
+    return { view: "list" as const, onShow: showInList };
+  };
 
   const selectVenue = useCallback(
     (venue: VenueSummary) => {
@@ -225,6 +254,7 @@ function MapLayout() {
       <main className={styles.main} data-view={mobileView}>
         <div className={styles.list}>
           <RestaurantList
+            ref={list}
             restaurants={filtered}
             selectedId={selectedId}
             userLocation={location.location}
@@ -274,7 +304,7 @@ function MapLayout() {
               key={selectedRestaurant.id}
               restaurant={details ?? selectedRestaurant}
               detailsFailed={detailsFailed}
-              onShowOnMap={mapHidden ? () => setMobileView("map") : undefined}
+              otherView={otherView()}
             />
           )}
         </Panel>

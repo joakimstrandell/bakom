@@ -4,6 +4,7 @@ import {
   useMemo,
   useRef,
   useEffect,
+  useImperativeHandle,
   type CSSProperties,
   type Ref,
 } from "react";
@@ -18,7 +19,15 @@ import { Button, Text, VisuallyHidden } from "../ui";
 import { VenueRow } from "./VenueRow";
 import styles from "./RestaurantList.module.css";
 
+export type RestaurantListHandle = {
+  /** Whether the list is scrolled to where the place shows, at least in part */
+  isInView: (id: string) => boolean;
+  /** Scrolls to the place */
+  reveal: (id: string) => void;
+};
+
 type RestaurantListProps = {
+  ref?: Ref<RestaurantListHandle>;
   /** Best first */
   restaurants: RankedVenue[];
   selectedId: string | undefined;
@@ -31,6 +40,7 @@ type RestaurantListProps = {
 const ROW_HEIGHT = 80;
 
 export default function RestaurantList({
+  ref,
   restaurants,
   selectedId,
   userLocation,
@@ -84,7 +94,26 @@ export default function RestaurantList({
     getItemKey,
     overscan: 5,
     enabled: mounted,
+    // `reveal` leaves the place before it in view
+    scrollPaddingStart: ROW_HEIGHT,
   });
+
+  useImperativeHandle(
+    ref,
+    () => ({
+      isInView: (id) => {
+        const row = virtualizer.getVirtualItems().find((item) => item.key === id);
+        if (!row || !scroller.current) return false;
+        const { scrollTop, clientHeight } = scroller.current;
+        return row.end > scrollTop && row.start < scrollTop + clientHeight;
+      },
+      reveal: (id) => {
+        const index = sortedRestaurants.findIndex((venue) => venue.id === id);
+        if (index >= 0) virtualizer.scrollToIndex(index, { align: "start" });
+      },
+    }),
+    [sortedRestaurants, virtualizer]
+  );
 
   const renderRow = (
     venue: RankedVenue,

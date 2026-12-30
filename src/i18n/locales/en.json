@@ -139,6 +139,7 @@
     "ratings": "Ratings",
     "hours": "Opening hours",
     "show_on_map": "Show on map",
+    "show_in_list": "Show in list",
     "directions": "Directions",
     "website": "Website",
     "rank_sweden": "#{{rank}} in Sweden",

@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Clock, ExternalLink, Globe, MapIcon, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, ExternalLink, Globe, List, MapIcon, MapPin, Navigation, Phone } from "lucide-react";
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { cuisineLabel } from "../lib/cuisines";
 import { priceLabel } from "../lib/price";
@@ -238,22 +238,25 @@ function OpeningHours({ hours }: { hours: HoursEntry[] }) {
   );
 }
 
-// ─── Show on map ────────────────────────────────────────────────
+// ─── Show on map or in list ─────────────────────────────────────
 
-function ShowOnMap({ onShow }: { onShow: () => void }) {
+/** The view that is hidden now, and how to show the place there */
+type OtherView = { view: "map" | "list"; onShow: () => void };
+
+function ShowInOtherView({ view, onShow }: OtherView) {
   const { t } = useTranslation();
   const { collapse } = usePanel();
   return (
     <Button
       variant="outline"
       onClick={() => {
-        // At full height the panel would cover the place on the map
+        // At full height the panel would cover the place
         collapse();
         onShow();
       }}
     >
-      <MapIcon aria-hidden />
-      {t("detail.show_on_map")}
+      {view === "map" ? <MapIcon aria-hidden /> : <List aria-hidden />}
+      {t(view === "map" ? "detail.show_on_map" : "detail.show_in_list")}
     </Button>
   );
 }
@@ -265,14 +268,14 @@ type RestaurantDetailProps = {
   restaurant: Venue;
   /** The details could not be loaded; the list entry is still shown */
   detailsFailed?: boolean;
-  /** Pass it when the map is hidden, to offer a button that shows the place there */
-  onShowOnMap?: () => void;
+  /** Pass it where the map and the list take turns, to offer a button that switches */
+  otherView?: OtherView;
 };
 
 export default function RestaurantDetail({
   restaurant: r,
   detailsFailed = false,
-  onShowOnMap,
+  otherView,
 }: RestaurantDetailProps) {
   const { t } = useTranslation();
   const facts = [cuisineLabel(r.cuisine, t), priceLabel(r.priceRange)].filter(Boolean).join(" · ");
@@ -316,8 +319,8 @@ export default function RestaurantDetail({
                 {t("detail.website")}
               </Button>
             )}
-            {/* Last, so that nothing takes its place under the finger when it goes away */}
-            {onShowOnMap && r.lat != null && r.lng != null && <ShowOnMap onShow={onShowOnMap} />}
+            {/* Last, so that nothing takes its place under the finger if it goes away */}
+            {otherView && <ShowInOtherView {...otherView} />}
           </div>
           {detailsFailed && (
             <Text role="alert" muted>
