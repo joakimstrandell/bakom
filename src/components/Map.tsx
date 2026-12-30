@@ -139,6 +139,29 @@ function FocusWithoutScrolling() {
   return null;
 }
 
+// Leaflet moves the map to any marker that gets the focus. Closing a place gives the focus
+// back to its marker, so the map moved then too. PanToTabbedMarker does it for Tab only.
+L.Marker.mergeOptions({ autoPanOnFocus: false });
+
+/** Keeps the marker in view while someone tabs through them */
+function PanToTabbedMarker() {
+  const map = useMap();
+
+  useEffect(() => {
+    const container = map.getContainer();
+    const handleKeyUp = ({ key, target }: KeyboardEvent) => {
+      if (key !== "Tab" || !(target instanceof HTMLElement)) return;
+      if (!target.classList.contains("leaflet-marker-icon")) return;
+      const position = map.layerPointToLatLng(L.DomUtil.getPosition(target));
+      map.panInside(position, { padding: [40, 40] });
+    };
+    container.addEventListener("keyup", handleKeyUp);
+    return () => container.removeEventListener("keyup", handleKeyUp);
+  }, [map]);
+
+  return null;
+}
+
 /** Flies to the user's location when it changes */
 function FlyToUser({ location }: { location: UserLocation }) {
   const map = useMap();
@@ -222,7 +245,12 @@ function PanToSelected({
     const clusterGroup = clusterGroupRef.current;
 
     // Move the place out from under the open panel
+    let closed = false;
+    const cancel = () => {
+      closed = true;
+    };
     const uncover = () => {
+      if (closed) return;
       const point = map.latLngToContainerPoint(latlng);
       const size = map.getSize();
       const height = size.y - coveredBottom;
@@ -237,7 +265,7 @@ function PanToSelected({
       hasHandledFirstRestaurant.current = true;
       if (restaurant.id === initialRestaurantId) {
         uncover();
-        return;
+        return cancel;
       }
     }
 
@@ -255,7 +283,7 @@ function PanToSelected({
         clusterGroup.zoomToShowLayer(marker, () => {
           setTimeout(uncover, 100);
         });
-        return;
+        return cancel;
       }
     }
 
@@ -264,10 +292,11 @@ function PanToSelected({
     if (!bounds.contains(latlng)) {
       map.panTo(latlng, { duration: 0.3 });
       setTimeout(uncover, 350);
-      return;
+      return cancel;
     }
 
     uncover();
+    return cancel;
   }, [restaurant, map, coveredLeft, coveredBottom, clusterGroupRef, initialRestaurantId]);
 
   return null;
@@ -343,6 +372,7 @@ export default function Map({
       />
 
       <FocusWithoutScrolling />
+      <PanToTabbedMarker />
       <HidePreviewOnMove onMove={hidePreview} />
       <VenuePreview controller={preview} />
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
