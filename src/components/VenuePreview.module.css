@@ -1,0 +1,19 @@
+@layer app {
+  /* Never in the way of the places under it */
+  .card {
+    pointer-events: none;
+  }
+
+  .preview {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.125rem;
+    min-width: 0;
+  }
+}

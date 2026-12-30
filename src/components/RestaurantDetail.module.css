@@ -62,16 +62,6 @@
     text-decoration: underline;
   }
 
-  .open {
-    font-weight: 600;
-    color: var(--color-positive);
-  }
-
-  .closed {
-    font-weight: 600;
-    color: var(--color-negative);
-  }
-
   .hours {
     display: flex;
     flex-direction: column;

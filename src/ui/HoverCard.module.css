@@ -1,0 +1,9 @@
+@layer components {
+  .content {
+    composes: raised from "./presets/surface.module.css";
+    width: max-content;
+    max-width: 20rem;
+    padding: var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+}

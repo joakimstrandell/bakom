@@ -18,6 +18,7 @@ UI SDK is a beta, so its version is pinned in `package.json`. Its docs come with
 | `SegmentedNav`, `SegmentLink` | The same look for links between pages |
 | `Select` | Picking one from a list. A sheet on phones |
 | `Menu`, `MenuItem` | A few actions behind one button. A sheet on phones |
+| `HoverCard` | A preview while the pointer is on something that opens with a press |
 | `RangeSlider` | A lowest and a highest value |
 | `Dialog` and its parts | A task on top of the page. A sheet you can swipe away on phones |
 | `Panel` and its parts | Content beside the page. A drawer you can swipe away on phones. `peek` opens it halfway |
