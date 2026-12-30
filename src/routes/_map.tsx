@@ -153,6 +153,13 @@ function MapLayout() {
     if (selectedId) setFiltersOpen(false);
   }, [selectedId]);
 
+  // The search also finds places that the filters leave out. The open place always gets a pin.
+  const mapVenues = useMemo(() => {
+    if (!selectedId || filtered.some((venue) => venue.id === selectedId)) return filtered;
+    const selected = rankedVenues.find((venue) => venue.id === selectedId);
+    return selected ? [...filtered, selected] : filtered;
+  }, [selectedId, filtered, rankedVenues]);
+
   const selectVenue = useCallback(
     (venue: VenueSummary) => {
       navigate({ to: VENUE_ROUTES[dataMode], params: { id: venue.id } });
@@ -232,7 +239,7 @@ function MapLayout() {
           <ClientOnly fallback={<div className={styles.mapPlaceholder} />}>
             <Suspense fallback={<div className={styles.mapPlaceholder} />}>
               <Map
-                restaurants={filtered}
+                restaurants={mapVenues}
                 userLocation={location.location}
                 selectedRestaurant={selectedRestaurant}
                 onSelectRestaurant={selectVenue}
@@ -267,6 +274,7 @@ function MapLayout() {
               key={selectedRestaurant.id}
               restaurant={details ?? selectedRestaurant}
               detailsFailed={detailsFailed}
+              onShowOnMap={mapHidden ? () => setMobileView("map") : undefined}
             />
           )}
         </Panel>

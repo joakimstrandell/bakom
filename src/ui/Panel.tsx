@@ -1,26 +1,18 @@
-import { createContext, use, useRef, type ReactNode } from "react";
+import { useMemo, useRef, useState, type ReactNode } from "react";
 import {
   Drawer,
   DrawerBackdrop,
   DrawerContent,
   DrawerHandle,
   DrawerTitle,
+  createDrawerController,
 } from "@ui-sdk/react/drawer";
 import { X } from "lucide-react";
 import { clsx } from "clsx";
 import { IconButton } from "./Button";
 import { useIsDesktop } from "./useMediaQuery";
+import { PanelContext, usePanel } from "./usePanel";
 import styles from "./Panel.module.css";
-
-type PanelContextValue = { close: () => void };
-
-const PanelContext = createContext<PanelContextValue | null>(null);
-
-function usePanel(): PanelContextValue {
-  const panel = use(PanelContext);
-  if (!panel) throw new Error("Panel parts must be inside a Panel");
-  return panel;
-}
 
 export type PanelProps = {
   open: boolean;
@@ -34,6 +26,8 @@ export type PanelProps = {
   children: ReactNode;
 };
 
+const PEEK_HEIGHT = 0.5;
+
 /** A drawer from the left on a desktop, one you can swipe away on a phone. */
 export function Panel({ open, onClose, peek, className, children }: PanelProps) {
   const desktop = useIsDesktop();
@@ -41,19 +35,32 @@ export function Panel({ open, onClose, peek, className, children }: PanelProps) 
   // Keep showing the last content while the panel slides out
   const lastChildren = useRef(children);
   if (open) lastChildren.current = children;
-  const content = <PanelContext value={{ close: onClose }}>{lastChildren.current}</PanelContext>;
+
+  const [controller] = useState(() => createDrawerController());
+  const canCollapse = !desktop && peek !== undefined;
+  const panel = useMemo(
+    () => ({
+      close: onClose,
+      collapse: () => {
+        if (canCollapse) controller.setSnapPoint(PEEK_HEIGHT);
+      },
+    }),
+    [onClose, canCollapse, controller]
+  );
+  const content = <PanelContext value={panel}>{lastChildren.current}</PanelContext>;
 
   return (
     <Drawer
       // Moving between the two layouts starts over, without animating from one to the other
       key={desktop ? "side" : "bottom"}
+      controller={controller}
       open={open}
       onOpenChange={(next) => !next && onClose()}
       {...(desktop
         ? { side: "start", modal: false }
         : // `modalAbove` would keep the page usable at half height, but then the drawer is moved by
           // script, and native scrolling fails on iPhones: https://bugs.webkit.org/show_bug.cgi?id=183870
-          peek && { snapPoints: [0.5, 1] })}
+          peek && { snapPoints: [PEEK_HEIGHT, 1] })}
     >
       {!desktop && <DrawerBackdrop className={styles.backdrop} />}
       <DrawerContent

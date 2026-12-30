@@ -449,12 +449,6 @@ export default function Map({
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
       <FlyToRegion region={region} />
       <FlyToUser location={userLocation} />
-      <PanToSelected
-        restaurant={selectedRestaurant ?? null}
-        covered={covered}
-        clusterGroupRef={clusterGroupRef}
-        initialRestaurantId={initialRestaurantId.current}
-      />
 
       {/* User location indicator */}
       {userLocation && (
@@ -535,6 +529,14 @@ export default function Map({
           />
         ))}
       </MarkerClusterGroup>
+
+      {/* After the markers, so that the marker of a newly added place is there to zoom to */}
+      <PanToSelected
+        restaurant={selectedRestaurant ?? null}
+        covered={covered}
+        clusterGroupRef={clusterGroupRef}
+        initialRestaurantId={initialRestaurantId.current}
+      />
     </MapContainer>
   );
 }
