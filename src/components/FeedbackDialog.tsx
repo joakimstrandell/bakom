@@ -13,7 +13,7 @@ export function FeedbackDialog() {
 
   return (
     <FormDialog
-      trigger={<IconButton label={t("feedback.title")} />}
+      trigger={<IconButton size="sm" label={t("feedback.title")} />}
       triggerContent={<MessageSquare aria-hidden />}
       title={t("feedback.title")}
       submitLabel={t("feedback.submit")}

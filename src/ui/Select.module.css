@@ -1,9 +1,13 @@
 @layer components {
   .trigger {
     composes: control from "./presets/control.module.css";
-    --control-bg: var(--color-surface);
-    --control-border: var(--color-border);
+    --control-height: var(--control-sm);
     --control-padding: var(--space-3);
+    --control-icon: 1rem;
+    --control-bg: var(--color-surface-sunken);
+    --control-bg-hover: var(--color-surface-sunken-hover);
+    gap: var(--space-1);
+    font-size: var(--text-sm);
   }
 
   .chevron {

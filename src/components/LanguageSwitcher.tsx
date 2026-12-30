@@ -26,6 +26,7 @@ export function LanguageSwitcher() {
 
   return (
     <IconButton
+      size="sm"
       label={next === "en" ? "Switch to English" : "Byt till svenska"}
       lang={next}
       onClick={change}

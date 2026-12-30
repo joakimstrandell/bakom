@@ -1,12 +1,13 @@
 @layer app {
   .trigger {
     --control-fg: var(--color-text-muted);
-    flex: 1 1 auto;
+    container-type: inline-size;
+    flex: 1 1 var(--control-height);
+    min-width: var(--control-height);
     justify-content: flex-start;
     position: relative;
     max-width: 15rem;
-    padding: 0 var(--space-3);
-  }
+      }
 
   .shortcut {
     margin-inline-start: auto;
@@ -19,8 +20,8 @@
     }
   }
 
-  /* Leave room for the longest area name and the buttons after the search */
-  @media (max-width: 479px) {
+  /* Where the search has little room, only its icon shows */
+  @container (max-width: 4.25rem) {
     .label {
       position: absolute;
       width: 1px;

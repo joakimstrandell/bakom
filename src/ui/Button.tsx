@@ -5,7 +5,7 @@ import type { Styled } from "./types";
 import styles from "./Button.module.css";
 
 export type ButtonStyle = {
-  variant?: "solid" | "outline" | "ghost" | "floating";
+  variant?: "solid" | "soft" | "outline" | "ghost" | "floating";
   size?: "sm" | "md" | "lg";
 };
 

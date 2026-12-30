@@ -31,7 +31,7 @@ export function VenueSearch({ venues, onSelect }: VenueSearchProps) {
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
         shortcut="mod+k"
-        render={<Button variant="outline" className={styles.trigger} />}
+        render={<Button variant="soft" size="sm" className={styles.trigger} />}
       >
         <Search aria-hidden />
         <span className={styles.label}>{t("header.search")}</span>

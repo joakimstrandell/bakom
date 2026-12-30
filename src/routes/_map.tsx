@@ -200,10 +200,13 @@ function MapLayout() {
         />
         <div className={styles.tools}>
           <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
-          <LanguageSwitcher />
-          <FeedbackDialog />
+          <div className={styles.utilities}>
+            <LanguageSwitcher />
+            <FeedbackDialog />
+          </div>
           <IconButton
-            variant={activeFilterCount > 0 ? "solid" : "outline"}
+            size="sm"
+            variant={activeFilterCount > 0 ? "solid" : "soft"}
             label={filterLabel}
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
