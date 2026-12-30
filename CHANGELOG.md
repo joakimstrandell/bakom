@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places in the list are links, so they open in new tabs
 
 ### Changed
+- The buttons, menus and search in the header are smaller, and as tall as the category selector
 - The panels beside the map on desktop and the message when your position is unavailable are now UI SDK components
 - Score badges always have dark text, on a bright scale from red through yellow to green
 - Water and parks have color on the map

@@ -9,6 +9,11 @@
     --control-fg: var(--color-text-on-accent);
   }
 
+  .soft {
+    --control-bg: var(--color-surface-sunken);
+    --control-bg-hover: var(--color-surface-sunken-hover);
+  }
+
   .outline {
     --control-bg: var(--color-surface);
     --control-bg-hover: var(--color-surface-sunken);
@@ -35,6 +40,7 @@
     --control-height: var(--control-sm);
     --control-padding: var(--space-3);
     --control-icon: 1rem;
+    font-size: var(--text-sm);
   }
 
   .md {
