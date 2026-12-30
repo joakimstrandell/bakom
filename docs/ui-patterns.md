@@ -45,5 +45,6 @@ Popups and drawers use the browser's top layer and need no z-index. The rest use
 - The map only renders in the browser, inside `ClientOnly`, because Leaflet needs `window`.
 - Selecting a place pans the map so the marker lands in the part a panel or drawer doesn't cover (the `covered` prop).
 - Hovering a place shows a preview at once (`VenuePreview`): score, name, cuisine, price and whether it is open. It is one shared card that the map opens itself, since Leaflet makes the markers. Touch screens have no hover, so a tap opens the place directly.
+- Closing a place never moves the map. Leaflet pans to any marker that gets the focus, so that is off (`autoPanOnFocus`), except when tabbing between markers.
 - Clicking a cluster zooms in on it.
 - Leaflet creates its own elements, so their styles are ordinary classes in `src/components/Map.css`.
