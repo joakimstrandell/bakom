@@ -5,19 +5,29 @@ import { Button, Dialog, DialogContent, DialogHeader, DialogTrigger, Spinner, Te
 import styles from "./FormDialog.module.css";
 
 type FormDialogProps = FormProps & {
-  /** The button that opens the dialog, with its content in `children` */
-  trigger: ReactElement;
-  triggerContent: ReactNode;
+  /** The button that opens the dialog. Leave out to control `open` instead. */
+  trigger?: ReactElement;
+  triggerContent?: ReactNode;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
   title: string;
   footer?: ReactNode;
 };
 
-/** A button that opens a short form, and a thank you once it is sent. */
-export function FormDialog({ trigger, triggerContent, title, footer, ...form }: FormDialogProps) {
+/** A short form in a dialog, and a thank you once it is sent. */
+export function FormDialog({
+  trigger,
+  triggerContent,
+  open,
+  onOpenChange,
+  title,
+  footer,
+  ...form
+}: FormDialogProps) {
   const { t } = useTranslation();
   return (
-    <Dialog>
-      <DialogTrigger render={trigger}>{triggerContent}</DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      {trigger && <DialogTrigger render={trigger}>{triggerContent}</DialogTrigger>}
       <DialogContent>
         <DialogHeader title={title} closeLabel={t("header.close")} />
         <Form {...form} />

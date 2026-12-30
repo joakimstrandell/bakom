@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- The app in English, with a button in the header to switch language
+- The app in English. Switch language in the menu in the header
 - Own component library in `src/ui`, built on UI SDK and CSS Modules
 - On phones: swipe to close place details, filters, search, feedback and the region menu
 - Place details open halfway on phones
@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Places in the list are links, so they open in new tabs
 
 ### Changed
+- The header is grouped: category, area, order and filter to the left, search and a menu with language and feedback to the right
 - The buttons, menus and search in the header are smaller, and as tall as the category selector
 - The panels beside the map on desktop and the message when your position is unavailable are now UI SDK components
 - Score badges always have dark text, on a bright scale from red through yellow to green

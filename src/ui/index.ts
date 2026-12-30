@@ -8,6 +8,7 @@ export * from "./Chip";
 export * from "./Collapsible";
 export * from "./Dialog";
 export * from "./Field";
+export * from "./Menu";
 export * from "./Panel";
 export * from "./RangeSlider";
 export * from "./SearchList";
