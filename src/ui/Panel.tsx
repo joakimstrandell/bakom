@@ -34,7 +34,7 @@ export type PanelProps = {
   children: ReactNode;
 };
 
-/** A drawer beside the page on a desktop, one you can swipe away on a phone. */
+/** A drawer from the left on a desktop, one you can swipe away on a phone. */
 export function Panel({ open, onClose, peek, className, children }: PanelProps) {
   const desktop = useIsDesktop();
 
@@ -50,7 +50,7 @@ export function Panel({ open, onClose, peek, className, children }: PanelProps) 
       open={open}
       onOpenChange={(next) => !next && onClose()}
       {...(desktop
-        ? { side: "end", modal: false }
+        ? { side: "start", modal: false }
         : // `modalAbove` would keep the page usable at half height, but then the drawer is moved by
           // script, and native scrolling fails on iPhones: https://bugs.webkit.org/show_bug.cgi?id=183870
           peek && { snapPoints: [0.5, 1] })}

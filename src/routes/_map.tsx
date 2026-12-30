@@ -164,8 +164,8 @@ function MapLayout() {
   const covered = useMemo(
     () =>
       desktop
-        ? { right: PANEL_WIDTH, bottom: 0 }
-        : { right: 0, bottom: typeof window === "undefined" ? 0 : window.innerHeight / 2 },
+        ? { left: PANEL_WIDTH, bottom: 0 }
+        : { left: 0, bottom: typeof window === "undefined" ? 0 : window.innerHeight / 2 },
     [desktop]
   );
 
@@ -180,7 +180,6 @@ function MapLayout() {
         <VisuallyHidden>
           <h1>{t("app.title")}</h1>
         </VisuallyHidden>
-        <CategoryNav current={target.mode} className={styles.categories} />
         <div className={styles.refine}>
           <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
           <SortSelect value={sort} onChange={changeSort} distanceDisabled={location.denied} />
@@ -198,6 +197,7 @@ function MapLayout() {
             )}
           </Button>
         </div>
+        <CategoryNav current={target.mode} className={styles.categories} />
         <div className={styles.tools}>
           <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
           <AppMenu />

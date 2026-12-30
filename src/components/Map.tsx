@@ -186,7 +186,7 @@ function FlyToIPLocation({ enabled }: { enabled: boolean }) {
 }
 
 /** How much of the map the open panel covers, in pixels. */
-export type CoveredArea = { right: number; bottom: number };
+export type CoveredArea = { left: number; bottom: number };
 
 /** Pans/zooms map to selected restaurant if not visible or in a cluster */
 function PanToSelected({
@@ -203,7 +203,7 @@ function PanToSelected({
 }) {
   const map = useMap();
   const hasHandledFirstRestaurant = useRef(false);
-  const { right: coveredRight, bottom: coveredBottom } = covered;
+  const { left: coveredLeft, bottom: coveredBottom } = covered;
 
   useEffect(() => {
     if (!restaurant || restaurant.lat == null || restaurant.lng == null) return;
@@ -215,10 +215,9 @@ function PanToSelected({
     const uncover = () => {
       const point = map.latLngToContainerPoint(latlng);
       const size = map.getSize();
-      const width = size.x - coveredRight;
       const height = size.y - coveredBottom;
       const margin = 40;
-      const x = point.x > width - margin ? point.x - width / 2 : 0;
+      const x = point.x < coveredLeft + margin ? point.x - (coveredLeft + size.x) / 2 : 0;
       const y = point.y > height - margin ? point.y - height / 2 : 0;
       if (x || y) map.panBy([x, y], { duration: 0.3 });
     };
@@ -259,7 +258,7 @@ function PanToSelected({
     }
 
     uncover();
-  }, [restaurant, map, coveredRight, coveredBottom, clusterGroupRef, initialRestaurantId]);
+  }, [restaurant, map, coveredLeft, coveredBottom, clusterGroupRef, initialRestaurantId]);
 
   return null;
 }
@@ -315,7 +314,12 @@ export default function Map({
         <Basemap />
       </Suspense>
 
-      <ZoomControl zoomInTitle={t("map.zoom_in")} zoomOutTitle={t("map.zoom_out")} />
+      {/* On the side that panels do not cover */}
+      <ZoomControl
+        position="topright"
+        zoomInTitle={t("map.zoom_in")}
+        zoomOutTitle={t("map.zoom_out")}
+      />
 
       <FocusWithoutScrolling />
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />

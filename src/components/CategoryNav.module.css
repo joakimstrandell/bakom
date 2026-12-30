@@ -1,6 +1,6 @@
 @layer app {
   /* Where there is little room, only the current category shows its name */
-  @media (max-width: 1023px) {
+  @media (max-width: 1199px) {
     .link:not([aria-current]) .label {
       position: absolute;
       width: 1px;
