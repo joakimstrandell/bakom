@@ -22,3 +22,4 @@ export * from "./Toast";
 export { createHoverCardController } from "@ui-sdk/react/hover-card";
 export { toast } from "@ui-sdk/react/toast";
 export * from "./useMediaQuery";
+export { usePanel } from "./usePanel";

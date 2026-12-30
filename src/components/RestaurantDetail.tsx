@@ -1,5 +1,5 @@
 import { useTranslation } from "react-i18next";
-import { Clock, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-react";
+import { Clock, ExternalLink, Globe, MapIcon, MapPin, Navigation, Phone } from "lucide-react";
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { cuisineLabel } from "../lib/cuisines";
 import { priceLabel } from "../lib/price";
@@ -13,6 +13,7 @@ import {
   PanelTitle,
   Section,
   Text,
+  usePanel,
 } from "../ui";
 import { OpenStatus } from "./OpenStatus";
 import { ScoreBadge } from "./ScoreBadge";
@@ -237,6 +238,26 @@ function OpeningHours({ hours }: { hours: HoursEntry[] }) {
   );
 }
 
+// ─── Show on map ────────────────────────────────────────────────
+
+function ShowOnMap({ onShow }: { onShow: () => void }) {
+  const { t } = useTranslation();
+  const { collapse } = usePanel();
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        // At full height the panel would cover the place on the map
+        collapse();
+        onShow();
+      }}
+    >
+      <MapIcon aria-hidden />
+      {t("detail.show_on_map")}
+    </Button>
+  );
+}
+
 // ─── Main Component ─────────────────────────────────────────────
 
 type RestaurantDetailProps = {
@@ -244,11 +265,14 @@ type RestaurantDetailProps = {
   restaurant: Venue;
   /** The details could not be loaded; the list entry is still shown */
   detailsFailed?: boolean;
+  /** Pass it when the map is hidden, to offer a button that shows the place there */
+  onShowOnMap?: () => void;
 };
 
 export default function RestaurantDetail({
   restaurant: r,
   detailsFailed = false,
+  onShowOnMap,
 }: RestaurantDetailProps) {
   const { t } = useTranslation();
   const facts = [cuisineLabel(r.cuisine, t), priceLabel(r.priceRange)].filter(Boolean).join(" · ");
@@ -292,6 +316,8 @@ export default function RestaurantDetail({
                 {t("detail.website")}
               </Button>
             )}
+            {/* Last, so that nothing takes its place under the finger when it goes away */}
+            {onShowOnMap && r.lat != null && r.lng != null && <ShowOnMap onShow={onShowOnMap} />}
           </div>
           {detailsFailed && (
             <Text role="alert" muted>

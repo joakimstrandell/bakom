@@ -92,6 +92,7 @@
   "detail": {
     "ratings": "Betyg",
     "hours": "Öppettider",
+    "show_on_map": "Visa på kartan",
     "directions": "Vägbeskrivning",
     "website": "Webbplats",
     "rank_sweden": "#{{rank}} i Sverige",
