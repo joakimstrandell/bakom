@@ -1,20 +1,20 @@
 import { useTranslation } from "react-i18next";
-import { MessageSquare } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { submitFeedbackFn } from "../lib/feedback";
-import { Field, FieldLabel, IconButton, Input, Textarea } from "../ui";
+import { Field, FieldLabel, Input, Textarea } from "../ui";
 import { FormDialog } from "./FormDialog";
 import styles from "./FeedbackDialog.module.css";
 
-/** The feedback button in the header, and the dialog it opens. */
-export function FeedbackDialog() {
+type FeedbackDialogProps = { open: boolean; onOpenChange: (open: boolean) => void };
+
+export function FeedbackDialog({ open, onOpenChange }: FeedbackDialogProps) {
   const { t } = useTranslation();
   const submitFeedback = useServerFn(submitFeedbackFn);
 
   return (
     <FormDialog
-      trigger={<IconButton size="sm" label={t("feedback.title")} />}
-      triggerContent={<MessageSquare aria-hidden />}
+      open={open}
+      onOpenChange={onOpenChange}
       title={t("feedback.title")}
       submitLabel={t("feedback.submit")}
       successTitle={t("feedback.success_title")}

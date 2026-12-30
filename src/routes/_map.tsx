@@ -12,10 +12,9 @@ import {
 import { lazy, Suspense, useState, useCallback, useEffect, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { List, MapIcon, SlidersHorizontal } from "lucide-react";
+import { AppMenu } from "../components/AppMenu";
 import { CategoryNav } from "../components/CategoryNav";
-import { FeedbackDialog } from "../components/FeedbackDialog";
 import Filters from "../components/Filters";
-import { LanguageSwitcher } from "../components/LanguageSwitcher";
 import { LocateButton } from "../components/LocateButton";
 import { RegionSelect } from "../components/RegionSelect";
 import RestaurantDetail from "../components/RestaurantDetail";
@@ -36,16 +35,7 @@ import { useLocation } from "../hooks/useLocation";
 import { useSort } from "../hooks/useSort";
 import { listedByScore, rankByScore, shownScore, type SortOption } from "../lib/sorting";
 import { type RegionFilter, DEFAULT_REGION } from "../lib/regions";
-import {
-  Badge,
-  Button,
-  IconButton,
-  Panel,
-  Text,
-  Toasts,
-  VisuallyHidden,
-  useIsDesktop,
-} from "../ui";
+import { Button, Panel, Text, Toasts, VisuallyHidden, useIsDesktop } from "../ui";
 import styles from "./_map.module.css";
 
 // Leaflet needs `window`, so this only renders in the browser (see ClientOnly below)
@@ -190,35 +180,27 @@ function MapLayout() {
         <VisuallyHidden>
           <h1>{t("app.title")}</h1>
         </VisuallyHidden>
-        <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
         <CategoryNav current={target.mode} className={styles.categories} />
-        <SortSelect
-          value={sort}
-          onChange={changeSort}
-          distanceDisabled={location.denied}
-          className={styles.sort}
-        />
-        <div className={styles.tools}>
-          <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
-          <div className={styles.utilities}>
-            <LanguageSwitcher />
-            <FeedbackDialog />
-          </div>
-          <IconButton
+        <div className={styles.refine}>
+          <RegionSelect value={region} onChange={setRegion} venues={allRestaurants} />
+          <SortSelect value={sort} onChange={changeSort} distanceDisabled={location.denied} />
+          <Button
             size="sm"
             variant={activeFilterCount > 0 ? "solid" : "soft"}
-            label={filterLabel}
+            aria-label={filterLabel}
             aria-expanded={filtersOpen}
             onClick={() => setFiltersOpen((open) => !open)}
-            className={styles.filterButton}
           >
             <SlidersHorizontal aria-hidden />
+            {t("header.filter")}
             {activeFilterCount > 0 && (
-              <Badge variant="count" className={styles.filterCount} aria-hidden>
-                {activeFilterCount}
-              </Badge>
+              <span className={styles.filterCount}>{activeFilterCount}</span>
             )}
-          </IconButton>
+          </Button>
+        </div>
+        <div className={styles.tools}>
+          <VenueSearch venues={rankedVenues} onSelect={selectVenue} />
+          <AppMenu />
         </div>
       </header>
 

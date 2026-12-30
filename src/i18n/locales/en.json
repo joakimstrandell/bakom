@@ -16,7 +16,8 @@
     "hotels": "Hotels",
     "categories": "Category",
     "region": "Area",
-    "filter_active": "Filter, {{count}} active"
+    "filter_active": "Filter, {{count}} active",
+    "more": "More"
   },
   "regions": {
     "all": "Sweden",

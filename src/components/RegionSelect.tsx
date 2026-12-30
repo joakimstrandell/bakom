@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
+import { MapPin } from "lucide-react";
 import type { VenueSummary } from "../types";
 import { REGIONS, type RegionFilter } from "../lib/regions";
 import { Select, SelectContent, SelectItem, SelectTrigger, Text } from "../ui";
@@ -23,7 +24,10 @@ export function RegionSelect({ value, onChange, venues }: RegionSelectProps) {
   const name = t(`regions.${value}`);
   return (
     <Select value={value} onValueChange={(next) => next && onChange(next as RegionFilter)}>
-      <SelectTrigger aria-label={`${t("header.region")}: ${name}`}>{name}</SelectTrigger>
+      <SelectTrigger aria-label={`${t("header.region")}: ${name}`}>
+        <MapPin aria-hidden />
+        {name}
+      </SelectTrigger>
       <SelectContent aria-label={t("header.region")}>
         {REGIONS.map(({ id }) => (
           <SelectItem key={id} value={id} label={t(`regions.${id}`)}>

@@ -15,6 +15,16 @@ The breakpoint is 768px: `useIsDesktop()` in code and `max-width: 767px` in CSS.
 
 The map is never `display: none`, since Leaflet then loses its size. The list slides over it, and whatever is hidden gets `visibility: hidden` or `inert`, so Tab and screen readers skip it.
 
+## Header
+
+Controls are grouped by what they do, in the same order everywhere:
+
+1. What you are looking at: category, area, order, filter
+2. Finding something else: search
+3. The app itself: the "⋯" menu, with language and feedback
+
+On a desktop the first group is to the left and the others to the right. The search is a round button where there is little room. On a phone, category, search and the menu are on the first row, and area, order and filter share the second. All controls use the `sm` size and the grey `soft` look. Put a new control in its group, and anything about the app in the menu.
+
 ## Events
 
 Use `onClick`. It works with the keyboard and screen readers, and lets people change their mind by sliding off. `touch-action: manipulation` in `base.css` already removes the tap delay. Do not use `onPointerDown` for this: it opens things while people are trying to scroll or swipe.

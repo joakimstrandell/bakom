@@ -16,7 +16,8 @@
     "hotels": "Hotell",
     "categories": "Kategori",
     "region": "Område",
-    "filter_active": "Filter, {{count}} aktiva"
+    "filter_active": "Filter, {{count}} aktiva",
+    "more": "Mer"
   },
   "regions": {
     "all": "Sverige",
