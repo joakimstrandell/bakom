@@ -10,4 +10,4 @@ Sending needs `DATABASE_URL`. Without it, the form shows an error.
 
 ## The review
 
-There is no login, so anyone can send. Every night a script turns the texts into something safe to hand over, Claude checks it against sources and asks Joakim when it is unsure, and the next data update carries out what is accepted. The safeguards and how to undo a change are described in `docs/suggestions.md` in the private repository bakom-data.
+There is no login, so anyone can send. Every night Claude reads the texts, checks them against sources and asks Joakim when it is unsure, and the next data update carries out what is accepted. The safeguards and how to undo a change are described in `docs/suggestions.md` in the private repository bakom-data.
