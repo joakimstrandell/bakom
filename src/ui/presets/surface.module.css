@@ -32,6 +32,16 @@
       var(--shadow-lg);
   }
 
+  /*
+   * UI SDK keeps a closed sheet over the page until it has come to rest, about half a second.
+   * It is on its way out, so touches go to the page. `!important` since UI SDK sets it inline.
+   */
+  .backdrop[data-closed],
+  .sheet[data-closed],
+  :has(> .sheet[data-closed]) {
+    pointer-events: none !important;
+  }
+
   .grip {
     flex-shrink: 0;
     width: 2.25rem;
