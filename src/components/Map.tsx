@@ -15,6 +15,7 @@ import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
 import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
+import { PRELOAD_DELAY } from "../lib/preload";
 import type { RankedVenue } from "../lib/sorting";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
@@ -315,6 +316,8 @@ type MapProps = {
   userLocation: UserLocation;
   selectedRestaurant?: VenueSummary | null;
   onSelectRestaurant?: (restaurant: VenueSummary) => void;
+  /** The pointer has rested on a place, so it is likely to be opened */
+  onPreloadRestaurant?: (restaurant: VenueSummary) => void;
   region: RegionFilter;
   covered: CoveredArea;
 };
@@ -327,6 +330,7 @@ export default function Map({
   userLocation,
   selectedRestaurant,
   onSelectRestaurant,
+  onPreloadRestaurant,
   region,
   covered,
 }: MapProps) {
@@ -350,7 +354,12 @@ export default function Map({
   // One preview for all places. A tap has no hover, and opens the place at once.
   const canHover = useMediaQuery("(hover: hover)");
   const [preview] = useState(() => createHoverCardController<RankedVenue>());
-  const hidePreview = useCallback(() => void preview.close(), [preview]);
+  const preloadTimer = useRef<number>(undefined);
+  const hidePreview = useCallback(() => {
+    window.clearTimeout(preloadTimer.current);
+    preview.close();
+  }, [preview]);
+  useEffect(() => () => window.clearTimeout(preloadTimer.current), []);
 
   return (
     <MapContainer
@@ -472,6 +481,11 @@ export default function Map({
                   // The details of the selected place are already open
                   if (!canHover || isSelected) return;
                   void preview.open({ payload: r, anchor: e.target.getElement() });
+                  window.clearTimeout(preloadTimer.current);
+                  preloadTimer.current = window.setTimeout(
+                    () => onPreloadRestaurant?.(r),
+                    PRELOAD_DELAY
+                  );
                 },
                 mouseout: hidePreview,
               }}

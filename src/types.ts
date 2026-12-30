@@ -130,3 +130,9 @@ export type VenueSummary = Pick<
   | "openedOn"
   | "trending"
 >;
+
+/** What the list leaves out. Together with the summary, it is the complete venue. */
+export type VenueExtras = Pick<
+  Restaurant,
+  "links" | "phone" | "website" | "googleRatingCount" | "thatsupReviewCount" | "quotes"
+>;

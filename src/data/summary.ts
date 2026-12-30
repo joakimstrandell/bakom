@@ -1,4 +1,4 @@
-import type { Restaurant, VenueSummary } from "../types";
+import type { Restaurant, VenueExtras, VenueSummary } from "../types";
 
 /** Six decimals is about 0.1 m; the source values carry up to 15. */
 function roundCoordinate(value: number | null): number | null {
@@ -24,5 +24,17 @@ export function toVenueSummary(venue: Restaurant): VenueSummary {
     metroRegion: venue.metroRegion,
     openedOn: venue.openedOn,
     trending: venue.trending,
+  };
+}
+
+/** The rest of the venue. A new field in the details must be added here and to `VenueExtras`. */
+export function toVenueExtras(venue: Restaurant): VenueExtras {
+  return {
+    links: venue.links,
+    phone: venue.phone,
+    website: venue.website,
+    googleRatingCount: venue.googleRatingCount,
+    thatsupReviewCount: venue.thatsupReviewCount,
+    quotes: venue.quotes,
   };
 }

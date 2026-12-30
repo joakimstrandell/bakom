@@ -2,9 +2,9 @@
  * Invented places, so that a new checkout, the tests and previews work without the
  * database. Never add collected data here: this repository is public.
  */
-import type { HoursEntry, Restaurant, VenueSummary } from "../types";
+import type { HoursEntry, Restaurant, VenueExtras, VenueSummary } from "../types";
 import { DATA_MODES, type DataMode } from "./categories";
-import { toVenueSummary } from "./summary";
+import { toVenueExtras, toVenueSummary } from "./summary";
 import type { VenueDetails } from "./venues";
 
 const ALL_DAY: HoursEntry[] = [{ days: [0, 1, 2, 3, 4, 5, 6], open: "07:00", close: "22:00" }];
@@ -136,6 +136,10 @@ const VENUES: Record<DataMode, Restaurant[]> = {
 
 export async function findVenueSummaries(category: DataMode): Promise<VenueSummary[]> {
   return VENUES[category].map(toVenueSummary);
+}
+
+export async function findVenueExtras(category: DataMode): Promise<Record<string, VenueExtras>> {
+  return Object.fromEntries(VENUES[category].map((venue) => [venue.id, toVenueExtras(venue)]));
 }
 
 /** One complete venue, whichever category it is in. */

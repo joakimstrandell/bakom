@@ -1,9 +1,10 @@
 /** Venue data from the database. Server only. @see docs/data-loading.md */
 import { attachDatabasePool } from "@vercel/functions";
 import pg from "pg";
-import type { Restaurant, VenueSummary } from "../types";
+import type { Restaurant, VenueExtras, VenueSummary } from "../types";
 import type { DataMode } from "./categories";
 import { toCategory, toSummary, toVenue, type SummaryRow, type VenueRow } from "./rows";
+import { toVenueExtras } from "./summary";
 import supabaseCa from "./supabase-ca.crt?raw";
 import type { VenueDetails } from "./venues";
 
@@ -100,7 +101,7 @@ export function findVenueSummaries(category: DataMode): Promise<VenueSummary[]> 
 
 // ─── Details ─────────────────────────────────────────────────────
 
-const DETAILS_SQL = `
+const DETAILS_SELECT = `
   select v.slug, v.name, v.address, v.city, v.price_range, v.cuisine, v.hours, v.lat, v.lng,
          v.google_rating, v.metro_region, ${SCORES},
          v.opened_on::text, v.trending,
@@ -110,8 +111,19 @@ const DETAILS_SQL = `
             'excerpt', s.excerpt, 'published_at', s.published_at))
           from public.venue_sources s
           where s.venue_id = v.id) as sources
-  from public.venues v
+  from public.venues v`;
+
+const DETAILS_SQL = `${DETAILS_SELECT}
   where v.slug = $1 and v.category <> 'exclude' and ${LISTED}`;
+
+const EXTRAS_SQL = `${DETAILS_SELECT}
+  where v.category = $1 and ${LISTED}`;
+
+/** What the list leaves out, by venue id. Vercel caches the response, so it is not kept here. */
+export async function findVenueExtras(category: DataMode): Promise<Record<string, VenueExtras>> {
+  const { rows } = await getPool().query<VenueRow>(EXTRAS_SQL, [CATEGORIES[category]]);
+  return Object.fromEntries(rows.map((row) => [row.slug, toVenueExtras(toVenue(row))]));
+}
 
 /** One complete venue, whichever category it is in. */
 export async function findVenueDetails(

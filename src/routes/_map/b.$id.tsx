@@ -3,6 +3,7 @@ import { venueHead } from "../../lib/seo";
 import { loadVenueDetails } from "../../data/venues";
 
 export const Route = createFileRoute("/_map/b/$id")({
+  codeSplitGroupings: [], // Nothing to split, and a click would wait for the empty file
   loader: ({ params }) => loadVenueDetails("bars", params.id),
   staleTime: Infinity,
   head: ({ loaderData, match }) =>

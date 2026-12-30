@@ -12,6 +12,7 @@ import { Link } from "@tanstack/react-router";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { VENUE_ROUTES, type DataMode } from "../data/categories";
 import { calculateDistance, formatDistance } from "../lib/distance";
+import { PRELOAD_DELAY } from "../lib/preload";
 import { shownScore, type RankedVenue, type SortOption } from "../lib/sorting";
 import { Button, Text, VisuallyHidden } from "../ui";
 import { VenueRow } from "./VenueRow";
@@ -95,6 +96,8 @@ export default function RestaurantList({
         <Link
           to={VENUE_ROUTES[dataMode]}
           params={{ id: venue.id }}
+          preload="intent"
+          preloadDelay={PRELOAD_DELAY}
           className={styles.link}
           aria-current={venue.id === selectedId ? "page" : undefined}
         >

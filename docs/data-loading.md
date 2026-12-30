@@ -1,11 +1,12 @@
 # Data loading
 
-The app loads a category's list first and a venue's details when it is opened.
+The app loads a category's list first, and the rest of the details for the whole category in the background.
 
 | Data | When | How |
 |------|------|-----|
 | List: what the map, list, search and filters read | First visit to a category | `GET /api/venues/:category` |
-| Details: also links, phone, website, review counts, review quotes | When a venue is opened | Server function called by the detail route's `loader` |
+| Extras: links, phone, website, review counts, review quotes | After the list, with low priority | `GET /api/venue-extras/:category` |
+| Details: all of one venue | Direct links, and venues opened before the extras are here | Server function called by the detail route's `loader` |
 
 ## Files
 
@@ -13,7 +14,7 @@ The app loads a category's list first and a venue's details when it is opened.
 - `src/data/database.server.ts` – The queries. `src/data/rows.ts` turns the rows into the app's shapes.
 - `src/data/sample.server.ts` – A few invented places. They need no setup, so a new checkout, the tests and previews work without a password. This repository is public, so collected data must not be added here.
 - `src/data/venues.ts` – What routes and components use: `loadVenueList`, `getVenueList`, `loadVenueDetails`.
-- `src/data/summary.ts` – Which fields are in the list. A new filter, or a new field in the list, must be added here and to `VenueSummary` in `src/types.ts`.
+- `src/data/summary.ts` – Which fields are in the list and which are in the extras. A new field must be added to one of them, and to `VenueSummary` or `VenueExtras` in `src/types.ts`.
 - `src/data/categories.ts` – Categories and how URLs map to them.
 - `src/data/sitemap.ts` – `/sitemap.xml`, built from the lists and cached for a day.
 
@@ -21,8 +22,11 @@ The app loads a category's list first and a venue's details when it is opened.
 
 - The list is not returned from a route loader, because loader data is also written into the HTML and would be downloaded twice.
 - The HTML preloads the list, and `hydrate` in `src/router.tsx` waits for it before React takes over.
+- A click normally needs no request: the detail route's loader puts the list entry and the extras together. The extras come from Vercel's cache, so opening a venue does not wait for a server to start or for the database.
+- Resting the pointer on a place for 200 ms, on the map or in the list, runs the loader ahead of the click. That matters when the extras are not here yet. A finger on a place in the list does so at once.
+- The detail routes set `codeSplitGroupings: []`. Otherwise the first click also waits for a file with their empty component.
 - The detail panel opens at once with the list entry and fills in when the details arrive.
-- The list is cached for an hour on Vercel and five minutes in the browser and on a running server. New data shows up without a deploy, at the latest on the second visit after that.
+- The list and the extras are cached for an hour on Vercel and five minutes in the browser and on a running server. New data shows up without a deploy, at the latest on the second visit after that.
 - The list URL contains the build time, so a deploy never gets a list with an old shape.
 - There is no copy of the data in this repository. If the database can't be reached and nothing is cached, the app shows its error message. Supabase pauses free projects that are not used for a while.
 

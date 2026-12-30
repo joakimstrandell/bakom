@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { DATA_MODES, parseMapPath } from "./categories";
-import { findVenueDetails, findVenueSummaries } from "./venues.server";
+import { findVenueDetails, findVenueExtras, findVenueSummaries } from "./venues.server";
 import { filterRestaurants, DEFAULT_FILTERS } from "../lib/filters";
 
 describe("parseMapPath", () => {
@@ -34,6 +34,15 @@ describe("venue data", () => {
       expect(found?.venue).toMatchObject(JSON.parse(JSON.stringify(rest)));
       expect(found?.venue.lat).toBeCloseTo(lat!, 5);
       expect(found?.venue.lng).toBeCloseTo(lng!, 5);
+    }
+  });
+
+  it.each(DATA_MODES)("%s: summary and extras together are the complete venue", async (mode) => {
+    const extras = await findVenueExtras(mode);
+    for (const summary of await findVenueSummaries(mode)) {
+      const { venue } = (await findVenueDetails(mode, summary.id))!;
+      const { lat: _lat, lng: _lng, ...rest } = venue;
+      expect({ ...summary, ...extras[summary.id] }).toMatchObject(rest);
     }
   });
 

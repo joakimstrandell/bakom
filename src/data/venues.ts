@@ -4,11 +4,12 @@
  * - A category's list is fetched once, then read synchronously while rendering.
  *   It is not returned from a route loader, because loader data is also written
  *   into the HTML and visitors would download the list twice.
- * - A venue's details are fetched when it is opened.
+ * - What the list leaves out follows in the background for the whole category, so that
+ *   opening a venue needs no request. Until then, details are fetched for one venue.
  */
 import { createIsomorphicFn, createServerFn } from "@tanstack/react-start";
 import { deriveCuisines } from "../lib/cuisines";
-import type { Restaurant, VenueSummary } from "../types";
+import type { Restaurant, VenueExtras, VenueSummary } from "../types";
 import { isDataMode, type DataMode } from "./categories";
 
 export type VenueList = { venues: VenueSummary[]; cuisines: string[] };
@@ -64,6 +65,33 @@ export function getVenueList(category: DataMode): VenueList {
   return list;
 }
 
+// ─── Extras ──────────────────────────────────────────────────────
+
+const extras = new Map<DataMode, Record<string, VenueExtras>>();
+const pendingExtras = new Set<DataMode>();
+
+/** Browser only. Gives way to everything else, and may fail: details then load one by one. */
+export async function loadVenueExtras(category: DataMode): Promise<void> {
+  if (extras.has(category) || pendingExtras.has(category)) return;
+  pendingExtras.add(category);
+  try {
+    const url = `/api/venue-extras/${category}?v=${encodeURIComponent(__BUILD_TIME__)}`;
+    const response = await fetch(url, { priority: "low" });
+    if (response.ok) extras.set(category, await response.json());
+  } catch {
+    // Tried again the next time the category is shown
+  } finally {
+    pendingExtras.delete(category);
+  }
+}
+
+/** The complete venue, if both halves are in the browser already. */
+function findLoadedDetails(category: DataMode, id: string): VenueDetails | null {
+  const rest = extras.get(category)?.[id];
+  const summary = rest && lists.get(category)?.venues.find((venue) => venue.id === id);
+  return summary ? { category, venue: { ...summary, ...rest } } : null;
+}
+
 // ─── Details ─────────────────────────────────────────────────────
 
 const fetchVenueDetails = createServerFn({ method: "GET" })
@@ -79,6 +107,9 @@ const fetchVenueDetails = createServerFn({ method: "GET" })
   });
 
 /** One complete venue, or null if no category has the id. */
-export function loadVenueDetails(category: DataMode, id: string): Promise<VenueDetails | null> {
-  return fetchVenueDetails({ data: { category, id } });
+export async function loadVenueDetails(
+  category: DataMode,
+  id: string
+): Promise<VenueDetails | null> {
+  return findLoadedDetails(category, id) ?? fetchVenueDetails({ data: { category, id } });
 }
