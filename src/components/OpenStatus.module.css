@@ -1,0 +1,16 @@
+@layer app {
+  .open {
+    font-weight: 600;
+    color: var(--color-positive);
+  }
+
+  .closed {
+    font-weight: 600;
+    color: var(--color-negative);
+  }
+
+  .next {
+    font-weight: 400;
+    color: var(--color-text-muted);
+  }
+}

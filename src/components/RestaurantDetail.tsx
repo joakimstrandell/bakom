@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { Clock, ExternalLink, Globe, MapPin, Navigation, Phone } from "lucide-react";
 import type { Restaurant, VenueSummary, MichelinDistinction, HoursEntry } from "../types";
 import { cuisineLabel } from "../lib/cuisines";
-import { isOpen, getNextOpenTime } from "../lib/isOpen";
 import { priceLabel } from "../lib/price";
 import {
   Button,
@@ -15,6 +14,7 @@ import {
   Section,
   Text,
 } from "../ui";
+import { OpenStatus } from "./OpenStatus";
 import { ScoreBadge } from "./ScoreBadge";
 import { UpcomingBadges } from "./UpcomingBadges";
 import { StarDisplay, PipDisplay } from "./Ratings";
@@ -216,28 +216,12 @@ function SourceRatings({ venue }: { venue: Venue }) {
 function OpeningHours({ hours }: { hours: HoursEntry[] }) {
   const { t } = useTranslation();
   const dayNames = t("days", { returnObjects: true }) as string[];
-  const open = isOpen(hours);
-  const next = open ? null : getNextOpenTime(hours);
 
   return (
     <Collapsible>
       <CollapsibleTrigger className={styles.contact}>
         <Clock aria-hidden />
-        <span>
-          {open !== null && (
-            <strong className={open ? styles.open : styles.closed}>
-              {open ? t("detail.open") : t("detail.closed_now")}
-            </strong>
-          )}
-          {next && (
-            <span className={styles.count}>
-              {" · "}
-              {next.day === new Date().getDay()
-                ? t("detail.opens_at", { time: next.time })
-                : t("detail.opens_day", { day: dayNames[next.day], time: next.time })}
-            </span>
-          )}
-        </span>
+        <OpenStatus hours={hours} />
       </CollapsibleTrigger>
       <CollapsiblePanel>
         <dl className={styles.hours} aria-label={t("detail.hours")}>

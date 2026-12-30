@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Place details open halfway on phones
 - The filter button on phones shows how many places match
 - Message and a clear button when no place matches the filters
+- Hovering a place on the map shows its name, score, cuisine, price and whether it is open
 - Places in the list are links, so they open in new tabs
 
 ### Changed

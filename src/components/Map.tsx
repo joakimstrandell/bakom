@@ -1,15 +1,25 @@
-import { MapContainer, Marker, Popup, CircleMarker, ZoomControl, useMap } from "react-leaflet";
+import {
+  MapContainer,
+  Marker,
+  Popup,
+  CircleMarker,
+  ZoomControl,
+  useMap,
+  useMapEvents,
+} from "react-leaflet";
 import { useTranslation } from "react-i18next";
 import MarkerClusterGroup from "react-leaflet-cluster";
 import L from "leaflet";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.css";
 import "react-leaflet-cluster/dist/assets/MarkerCluster.Default.css";
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useRef, useState } from "react";
 import type { VenueSummary } from "../types";
 import { scoreColor, scoreStrokeColor } from "../lib/colors";
 import type { RankedVenue } from "../lib/sorting";
 import type { RegionFilter } from "../lib/regions";
 import { getRegionConfig } from "../lib/regions";
+import { createHoverCardController, useMediaQuery } from "../ui";
+import { VenuePreview } from "./VenuePreview";
 import "./Map.css";
 
 // Loads on its own, so the markers don't wait for the map library
@@ -263,6 +273,12 @@ function PanToSelected({
   return null;
 }
 
+/** The places move away from under the pointer, and the preview with them */
+function HidePreviewOnMove({ onMove }: { onMove: () => void }) {
+  useMapEvents({ movestart: onMove, zoomstart: onMove });
+  return null;
+}
+
 // ─── Main Map Component ──────────────────────────────────────────
 
 type MapProps = {
@@ -302,6 +318,11 @@ export default function Map({
       : regionConfig.center;
   const initialZoom = initialRestaurantId.current ? RESTAURANT_ZOOM : regionConfig.zoom;
 
+  // One preview for all places. A tap has no hover, and opens the place at once.
+  const canHover = useMediaQuery("(hover: hover)");
+  const [preview] = useState(() => createHoverCardController<RankedVenue>());
+  const hidePreview = useCallback(() => void preview.close(), [preview]);
+
   return (
     <MapContainer
       center={initialCenter}
@@ -322,6 +343,8 @@ export default function Map({
       />
 
       <FocusWithoutScrolling />
+      <HidePreviewOnMove onMove={hidePreview} />
+      <VenuePreview controller={preview} />
       <FlyToIPLocation enabled={region === "all" && !initialRestaurantId.current} />
       <FlyToRegion region={region} />
       <FlyToUser location={userLocation} />
@@ -407,11 +430,20 @@ export default function Map({
               key={r.id}
               position={[r.lat!, r.lng!]}
               icon={getMarkerIcon(r, isSelected)}
-              title={r.name}
               alt={r.name}
               zIndexOffset={isSelected ? 1000 : 0}
+              riseOnHover
               eventHandlers={{
-                click: () => onSelectRestaurant?.(r),
+                click: () => {
+                  hidePreview();
+                  onSelectRestaurant?.(r);
+                },
+                mouseover: (e: L.LeafletMouseEvent) => {
+                  // The details of the selected place are already open
+                  if (!canHover || isSelected) return;
+                  void preview.open({ payload: r, anchor: e.target.getElement() });
+                },
+                mouseout: hidePreview,
               }}
             />
           );
